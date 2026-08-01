@@ -1,0 +1,19 @@
+[Unit]
+# « daily » (PLAN section 124).
+Description=hermes-forex : declenchement quotidien de la sauvegarde
+Documentation=file:/opt/hermes-forex/docs/runbooks/vps-operations.md
+
+[Timer]
+# 02:15 UTC : hors des sessions de trading principales, et apres la bascule
+# journaliere du Risk Engine — la sauvegarde capture ainsi une journee
+# complete plutot qu'une journee en cours de reset.
+OnCalendar=*-*-* 02:15:00 UTC
+# Un VPS eteint au moment du declenchement ne doit pas sauter sa sauvegarde.
+Persistent=true
+# Etale le declenchement pour ne pas concurrencer d'autres taches a la
+# seconde pres.
+RandomizedDelaySec=300
+Unit=hermes-backup.service
+
+[Install]
+WantedBy=timers.target

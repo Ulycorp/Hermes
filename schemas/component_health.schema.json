@@ -1,0 +1,56 @@
+{
+  "$defs": {
+    "HealthState": {
+      "enum": [
+        "UP",
+        "DEGRADED",
+        "DOWN"
+      ],
+      "title": "HealthState",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Etat d'une dependance verifiee par `/health/ready`.",
+  "properties": {
+    "detail": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Detail"
+    },
+    "latency_ms": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Latency Ms"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "state": {
+      "$ref": "#/$defs/HealthState"
+    }
+  },
+  "required": [
+    "name",
+    "state"
+  ],
+  "title": "ComponentHealth",
+  "type": "object"
+}

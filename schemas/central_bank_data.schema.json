@@ -1,0 +1,109 @@
+{
+  "$defs": {
+    "DataProvenance": {
+      "additionalProperties": false,
+      "description": "Enveloppe point-in-time obligatoire de toute donnee macro.",
+      "properties": {
+        "effective_at": {
+          "format": "date-time",
+          "title": "Effective At",
+          "type": "string"
+        },
+        "published_at": {
+          "format": "date-time",
+          "title": "Published At",
+          "type": "string"
+        },
+        "retrieved_at": {
+          "format": "date-time",
+          "title": "Retrieved At",
+          "type": "string"
+        },
+        "revision": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "published_at",
+        "effective_at",
+        "retrieved_at"
+      ],
+      "title": "DataProvenance",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Etat de politique monetaire d'une banque centrale.",
+  "properties": {
+    "bank": {
+      "minLength": 1,
+      "title": "Bank",
+      "type": "string"
+    },
+    "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "title": "Currency",
+      "type": "string"
+    },
+    "next_meeting_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Next Meeting At"
+    },
+    "policy_rate_pct": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Policy Rate Pct"
+    },
+    "provenance": {
+      "$ref": "#/$defs/DataProvenance"
+    },
+    "stance": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Stance"
+    }
+  },
+  "required": [
+    "bank",
+    "currency",
+    "provenance"
+  ],
+  "title": "CentralBankData",
+  "type": "object"
+}

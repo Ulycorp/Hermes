@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "market-data": {
+      "args": [
+        "scripts/serve_mcp.py",
+        "--server",
+        "market-data",
+        "--role",
+        "TECHNICAL_AGENT"
+      ],
+      "command": "python"
+    },
+    "technical-analysis": {
+      "args": [
+        "scripts/serve_mcp.py",
+        "--server",
+        "technical-analysis",
+        "--role",
+        "TECHNICAL_AGENT"
+      ],
+      "command": "python"
+    }
+  }
+}

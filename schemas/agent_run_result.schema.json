@@ -1,0 +1,989 @@
+{
+  "$defs": {
+    "AgentFailure": {
+      "additionalProperties": false,
+      "description": "Echec d'execution d'un agent (PLAN section 151).",
+      "properties": {
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "title": "AgentFailure",
+      "type": "object"
+    },
+    "AgentRunStatus": {
+      "description": "Issue d'une execution d'agent (PLAN section 151).\n\nTimeout, JSON invalide, contradiction interne ou echec d'outil ne\nproduisent jamais un rapport devine : l'execution est\n`ANALYSIS_INCOMPLETE` et Hermes ne peut pas decider TRADE dessus.",
+      "enum": [
+        "COMPLETED",
+        "ANALYSIS_INCOMPLETE"
+      ],
+      "title": "AgentRunStatus",
+      "type": "string"
+    },
+    "AnalysisQuality": {
+      "description": "Qualite d'une analyse post-trade (MASTER section 4.5).",
+      "enum": [
+        "CORRECT",
+        "PARTIAL",
+        "WRONG"
+      ],
+      "title": "AnalysisQuality",
+      "type": "string"
+    },
+    "AnalystStatement": {
+      "additionalProperties": false,
+      "description": "Enonce type d'un rapport : sa nature est obligatoire (PLAN section 83).",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/StatementKind"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "text"
+      ],
+      "title": "AnalystStatement",
+      "type": "object"
+    },
+    "Direction": {
+      "enum": [
+        "LONG",
+        "SHORT"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
+    "EntryTimingQuality": {
+      "enum": [
+        "GOOD",
+        "EARLY",
+        "LATE",
+        "BAD"
+      ],
+      "title": "EntryTimingQuality",
+      "type": "string"
+    },
+    "ExecutionQuality": {
+      "enum": [
+        "GOOD",
+        "SLIPPAGE",
+        "ERROR"
+      ],
+      "title": "ExecutionQuality",
+      "type": "string"
+    },
+    "FundamentalAnalysis": {
+      "additionalProperties": false,
+      "description": "Sortie du Fundamental Agent (MASTER section 4.1).",
+      "properties": {
+        "agent": {
+          "minLength": 1,
+          "title": "Agent",
+          "type": "string"
+        },
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "bias": {
+          "$ref": "#/$defs/FundamentalBias"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "drivers": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Drivers",
+          "type": "array"
+        },
+        "facts": {
+          "items": {
+            "$ref": "#/$defs/AnalystStatement"
+          },
+          "title": "Facts",
+          "type": "array"
+        },
+        "interpretations": {
+          "items": {
+            "$ref": "#/$defs/AnalystStatement"
+          },
+          "title": "Interpretations",
+          "type": "array"
+        },
+        "invalidation_conditions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Invalidation Conditions",
+          "type": "array"
+        },
+        "next_refresh_triggers": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Next Refresh Triggers",
+          "type": "array"
+        },
+        "pair": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pair"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "recommendation": {
+          "minLength": 1,
+          "title": "Recommendation",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "risks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Risks",
+          "type": "array"
+        },
+        "schema_version": {
+          "default": "1.0.0",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "score": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Score",
+          "type": "integer"
+        },
+        "sources": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "summary": {
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agent",
+        "as_of",
+        "summary",
+        "confidence",
+        "recommendation",
+        "bias",
+        "score"
+      ],
+      "title": "FundamentalAnalysis",
+      "type": "object"
+    },
+    "FundamentalBias": {
+      "description": "Biais directionnel d'une these fondamentale (MASTER section 4.1).",
+      "enum": [
+        "BULLISH",
+        "BEARISH",
+        "NEUTRAL"
+      ],
+      "title": "FundamentalBias",
+      "type": "string"
+    },
+    "Pair": {
+      "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+      "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+      "title": "Pair",
+      "type": "string"
+    },
+    "PortfolioAssessment": {
+      "additionalProperties": false,
+      "description": "Sortie du Portfolio Agent (MASTER section 4.3).\n\nLes chiffres proviennent du Portfolio MCP — « ne raisonne pas sur des\npositions memorisees conversationnellement » (PLAN section 85).",
+      "properties": {
+        "agent": {
+          "minLength": 1,
+          "title": "Agent",
+          "type": "string"
+        },
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "competing_opportunities": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Competing Opportunities",
+          "type": "array"
+        },
+        "concentration_notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Concentration Notes",
+          "type": "array"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "currency_exposure": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ]
+          },
+          "title": "Currency Exposure",
+          "type": "object"
+        },
+        "facts": {
+          "items": {
+            "$ref": "#/$defs/AnalystStatement"
+          },
+          "title": "Facts",
+          "type": "array"
+        },
+        "interpretations": {
+          "items": {
+            "$ref": "#/$defs/AnalystStatement"
+          },
+          "title": "Interpretations",
+          "type": "array"
+        },
+        "open_positions": {
+          "minimum": 0,
+          "title": "Open Positions",
+          "type": "integer"
+        },
+        "pair": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pair"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "recommendation": {
+          "minLength": 1,
+          "title": "Recommendation",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "risks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Risks",
+          "type": "array"
+        },
+        "schema_version": {
+          "default": "1.0.0",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "summary": {
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agent",
+        "as_of",
+        "summary",
+        "confidence",
+        "recommendation",
+        "open_positions"
+      ],
+      "title": "PortfolioAssessment",
+      "type": "object"
+    },
+    "PostTradeAnalysis": {
+      "additionalProperties": false,
+      "description": "Sortie du Post-Trade Agent (MASTER section 4.5, PLAN section 103).\n\nJuge le **processus**, pas le resultat : un bon trade peut perdre. Les\nlecons candidates restent des observations — un trade isole ne modifie\njamais une regle (SYSTEM-017).",
+      "properties": {
+        "agent": {
+          "minLength": 1,
+          "title": "Agent",
+          "type": "string"
+        },
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "candidate_lessons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Candidate Lessons",
+          "type": "array"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "decision_quality": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Decision Quality",
+          "type": "integer"
+        },
+        "entry_timing": {
+          "$ref": "#/$defs/EntryTimingQuality"
+        },
+        "execution_quality": {
+          "$ref": "#/$defs/ExecutionQuality"
+        },
+        "facts": {
+          "items": {
+            "$ref": "#/$defs/AnalystStatement"
+          },
+          "title": "Facts",
+          "type": "array"
+        },
+        "fundamental": {
+          "$ref": "#/$defs/AnalysisQuality"
+        },
+        "interpretations": {
+          "items": {
+            "$ref": "#/$defs/AnalystStatement"
+          },
+          "title": "Interpretations",
+          "type": "array"
+        },
+        "outcome": {
+          "$ref": "#/$defs/TradeOutcome"
+        },
+        "pair": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pair"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "recommendation": {
+          "minLength": 1,
+          "title": "Recommendation",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "risks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Risks",
+          "type": "array"
+        },
+        "schema_version": {
+          "default": "1.0.0",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "sizing_quality": {
+          "$ref": "#/$defs/SizingQuality"
+        },
+        "sources": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "stop_quality": {
+          "$ref": "#/$defs/StopQuality"
+        },
+        "summary": {
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "target_quality": {
+          "$ref": "#/$defs/TargetQuality"
+        },
+        "technical": {
+          "$ref": "#/$defs/AnalysisQuality"
+        },
+        "unpredictable_factors": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Unpredictable Factors",
+          "type": "array"
+        },
+        "what_failed": {
+          "items": {
+            "type": "string"
+          },
+          "title": "What Failed",
+          "type": "array"
+        },
+        "what_worked": {
+          "items": {
+            "type": "string"
+          },
+          "title": "What Worked",
+          "type": "array"
+        }
+      },
+      "required": [
+        "agent",
+        "as_of",
+        "summary",
+        "confidence",
+        "recommendation",
+        "outcome",
+        "decision_quality",
+        "fundamental",
+        "technical",
+        "entry_timing",
+        "stop_quality",
+        "target_quality",
+        "sizing_quality",
+        "execution_quality"
+      ],
+      "title": "PostTradeAnalysis",
+      "type": "object"
+    },
+    "Price": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      ],
+      "description": "Prix strictement positif, serialise comme un decimal.\n\nLe type sous-jacent est `Decimal` et non `float` : sur le Forex une erreur\nd'arrondi au 5e chiffre change la distance au stop, donc la taille de\nposition (MASTER section 52).",
+      "title": "Price"
+    },
+    "ReviewFinding": {
+      "additionalProperties": false,
+      "description": "Objection du Review Agent (MASTER section 4.4).",
+      "properties": {
+        "detail": {
+          "minLength": 1,
+          "title": "Detail",
+          "type": "string"
+        },
+        "rule_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rule Id"
+        },
+        "severity": {
+          "$ref": "#/$defs/ReviewSeverity"
+        },
+        "topic": {
+          "minLength": 1,
+          "title": "Topic",
+          "type": "string"
+        }
+      },
+      "required": [
+        "severity",
+        "topic",
+        "detail"
+      ],
+      "title": "ReviewFinding",
+      "type": "object"
+    },
+    "ReviewReport": {
+      "additionalProperties": false,
+      "description": "Sortie du Review Agent : adversarial sans inventer d'objections.",
+      "properties": {
+        "agent": {
+          "minLength": 1,
+          "title": "Agent",
+          "type": "string"
+        },
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "facts": {
+          "items": {
+            "$ref": "#/$defs/AnalystStatement"
+          },
+          "title": "Facts",
+          "type": "array"
+        },
+        "findings": {
+          "items": {
+            "$ref": "#/$defs/ReviewFinding"
+          },
+          "title": "Findings",
+          "type": "array"
+        },
+        "interpretations": {
+          "items": {
+            "$ref": "#/$defs/AnalystStatement"
+          },
+          "title": "Interpretations",
+          "type": "array"
+        },
+        "pair": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pair"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "recommendation": {
+          "minLength": 1,
+          "title": "Recommendation",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "risks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Risks",
+          "type": "array"
+        },
+        "schema_version": {
+          "default": "1.0.0",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "summary": {
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agent",
+        "as_of",
+        "summary",
+        "confidence",
+        "recommendation"
+      ],
+      "title": "ReviewReport",
+      "type": "object"
+    },
+    "ReviewSeverity": {
+      "description": "Classement des remarques du Review Agent (MASTER section 4.4).",
+      "enum": [
+        "BLOCKING",
+        "WARNING",
+        "INFO"
+      ],
+      "title": "ReviewSeverity",
+      "type": "string"
+    },
+    "SizingQuality": {
+      "enum": [
+        "GOOD",
+        "TOO_HIGH",
+        "TOO_LOW"
+      ],
+      "title": "SizingQuality",
+      "type": "string"
+    },
+    "StatementKind": {
+      "description": "Nature d'un enonce d'analyste (PLAN section 83).\n\nLa distinction est obligatoire : un fait se verifie, une inference se\ndiscute, une hypothese se teste. Les melanger est precisement ce qui\npermet a un LLM de faire passer une invention pour une donnee.",
+      "enum": [
+        "FACT",
+        "INFERENCE",
+        "HYPOTHESIS"
+      ],
+      "title": "StatementKind",
+      "type": "string"
+    },
+    "StopQuality": {
+      "enum": [
+        "GOOD",
+        "TOO_TIGHT",
+        "TOO_WIDE"
+      ],
+      "title": "StopQuality",
+      "type": "string"
+    },
+    "TargetQuality": {
+      "enum": [
+        "GOOD",
+        "TOO_AMBITIOUS",
+        "TOO_CONSERVATIVE"
+      ],
+      "title": "TargetQuality",
+      "type": "string"
+    },
+    "TechnicalAnalysis": {
+      "additionalProperties": false,
+      "description": "Sortie du Technical Agent (MASTER section 4.2).\n\nLes valeurs chiffrees proviennent du Technical MCP, jamais d'un calcul\ndu LLM (TECH : « il appelle le MCP technique », PLAN section 84).",
+      "properties": {
+        "agent": {
+          "minLength": 1,
+          "title": "Agent",
+          "type": "string"
+        },
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Direction"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "entry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Price"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "facts": {
+          "items": {
+            "$ref": "#/$defs/AnalystStatement"
+          },
+          "title": "Facts",
+          "type": "array"
+        },
+        "gates_checked": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "title": "Gates Checked",
+          "type": "object"
+        },
+        "interpretations": {
+          "items": {
+            "$ref": "#/$defs/AnalystStatement"
+          },
+          "title": "Interpretations",
+          "type": "array"
+        },
+        "pair": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pair"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "recommendation": {
+          "minLength": 1,
+          "title": "Recommendation",
+          "type": "string"
+        },
+        "report_id": {
+          "format": "uuid",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "risks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Risks",
+          "type": "array"
+        },
+        "rr": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rr"
+        },
+        "schema_version": {
+          "default": "1.0.0",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Score"
+        },
+        "setup_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Setup Type"
+        },
+        "sources": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "stop": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Price"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "summary": {
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Price"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "verdict": {
+          "$ref": "#/$defs/TechnicalVerdict"
+        }
+      },
+      "required": [
+        "agent",
+        "as_of",
+        "summary",
+        "confidence",
+        "recommendation",
+        "verdict"
+      ],
+      "title": "TechnicalAnalysis",
+      "type": "object"
+    },
+    "TechnicalVerdict": {
+      "description": "Sortie du Technical Agent (MASTER section 4.2).\n\n`TRADE_CANDIDATE` n'est pas une decision : c'est une recommandation\nd'analyste. La decision TRADE appartient a Hermes seul (invariant 1).",
+      "enum": [
+        "TRADE_CANDIDATE",
+        "WAIT",
+        "INVALID"
+      ],
+      "title": "TechnicalVerdict",
+      "type": "string"
+    },
+    "TradeOutcome": {
+      "enum": [
+        "WIN",
+        "LOSS",
+        "FLAT"
+      ],
+      "title": "TradeOutcome",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Issue d'une execution d'agent, rapport ou echec — jamais les deux.\n\n`ANALYSIS_INCOMPLETE` est un resultat de premiere classe : Hermes ne doit\npas deviner (PLAN section 151), et le pipeline refuse un TRADE fonde sur\nune analyse incomplete.",
+  "properties": {
+    "agent": {
+      "minLength": 1,
+      "title": "Agent",
+      "type": "string"
+    },
+    "failure": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AgentFailure"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "report": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FundamentalAnalysis"
+        },
+        {
+          "$ref": "#/$defs/TechnicalAnalysis"
+        },
+        {
+          "$ref": "#/$defs/PortfolioAssessment"
+        },
+        {
+          "$ref": "#/$defs/ReviewReport"
+        },
+        {
+          "$ref": "#/$defs/PostTradeAnalysis"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Report"
+    },
+    "status": {
+      "$ref": "#/$defs/AgentRunStatus"
+    }
+  },
+  "required": [
+    "agent",
+    "status"
+  ],
+  "title": "AgentRunResult",
+  "type": "object"
+}

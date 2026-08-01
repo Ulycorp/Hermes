@@ -1,0 +1,314 @@
+{
+  "$defs": {
+    "Direction": {
+      "enum": [
+        "LONG",
+        "SHORT"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
+    "OrderSide": {
+      "description": "Sens de l'ordre envoye au broker (PLAN section 63).",
+      "enum": [
+        "BUY",
+        "SELL"
+      ],
+      "title": "OrderSide",
+      "type": "string"
+    },
+    "OrderStatus": {
+      "description": "Cycle de vie d'un ordre (PLAN section 61).\n\nUNKNOWN est un etat de securite : la reponse du broker n'est jamais\narrivee. On ne rejoue **jamais** un ordre dans cet etat, on le\nreconcilie (PLAN section 65) — un retry aveugle doublerait la position.",
+      "enum": [
+        "PENDING",
+        "SUBMITTED",
+        "FILLED",
+        "CANCELLED",
+        "REJECTED",
+        "EXPIRED",
+        "UNKNOWN"
+      ],
+      "title": "OrderStatus",
+      "type": "string"
+    },
+    "OrderType": {
+      "description": "Type d'ordre.\n\nMARKET : execute immediatement au prix courant.\nLIMIT  : reste pending jusqu'a ce que le prix atteigne le niveau demande\n         (reserve du risque des le placement, sheet section 30).",
+      "enum": [
+        "MARKET",
+        "LIMIT"
+      ],
+      "title": "OrderType",
+      "type": "string"
+    },
+    "Pair": {
+      "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+      "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+      "title": "Pair",
+      "type": "string"
+    },
+    "Price": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      ],
+      "description": "Prix strictement positif, serialise comme un decimal.\n\nLe type sous-jacent est `Decimal` et non `float` : sur le Forex une erreur\nd'arrondi au 5e chiffre change la distance au stop, donc la taille de\nposition (MASTER section 52).",
+      "title": "Price"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Ordre suivi localement (PLAN section 61).\n\n`client_order_id` est l'identifiant transmis au broker : unique, derive\nde `execution_request_id`, il rend l'operation idempotente jusque chez le\nbroker (PLAN section 64).",
+  "properties": {
+    "approval_id": {
+      "format": "uuid",
+      "title": "Approval Id",
+      "type": "string"
+    },
+    "broker_order_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Broker Order Id"
+    },
+    "broker_position_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Broker Position Id"
+    },
+    "client_order_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Client Order Id",
+      "type": "string"
+    },
+    "closed_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Closed At"
+    },
+    "correlation_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Correlation Id"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "decision_id": {
+      "format": "uuid",
+      "title": "Decision Id",
+      "type": "string"
+    },
+    "direction": {
+      "$ref": "#/$defs/Direction"
+    },
+    "execution_request_id": {
+      "format": "uuid",
+      "title": "Execution Request Id",
+      "type": "string"
+    },
+    "filled_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Filled At"
+    },
+    "filled_price": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Price"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "filled_quantity": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      ],
+      "default": "0",
+      "title": "Filled Quantity"
+    },
+    "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+    },
+    "needs_reconciliation": {
+      "default": false,
+      "title": "Needs Reconciliation",
+      "type": "boolean"
+    },
+    "order_type": {
+      "$ref": "#/$defs/OrderType"
+    },
+    "pair": {
+      "$ref": "#/$defs/Pair"
+    },
+    "quantity": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      ],
+      "title": "Quantity"
+    },
+    "reject_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reject Reason"
+    },
+    "requested_price": {
+      "$ref": "#/$defs/Price"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "side": {
+      "$ref": "#/$defs/OrderSide"
+    },
+    "slippage": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Slippage"
+    },
+    "slippage_breach": {
+      "default": false,
+      "title": "Slippage Breach",
+      "type": "boolean"
+    },
+    "source": {
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/OrderStatus",
+      "default": "PENDING"
+    },
+    "stop": {
+      "$ref": "#/$defs/Price"
+    },
+    "submitted_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Submitted At"
+    },
+    "target": {
+      "$ref": "#/$defs/Price"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+    },
+    "version": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "source",
+    "execution_request_id",
+    "client_order_id",
+    "approval_id",
+    "decision_id",
+    "pair",
+    "direction",
+    "side",
+    "order_type",
+    "quantity",
+    "requested_price",
+    "stop",
+    "target"
+  ],
+  "title": "Order",
+  "type": "object"
+}

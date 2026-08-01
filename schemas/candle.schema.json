@@ -1,0 +1,109 @@
+{
+  "$defs": {
+    "Pair": {
+      "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+      "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+      "title": "Pair",
+      "type": "string"
+    },
+    "Price": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      ],
+      "description": "Prix strictement positif, serialise comme un decimal.\n\nLe type sous-jacent est `Decimal` et non `float` : sur le Forex une erreur\nd'arrondi au 5e chiffre change la distance au stop, donc la taille de\nposition (MASTER section 52).",
+      "title": "Price"
+    },
+    "Timeframe": {
+      "description": "Unites de temps. La strategie technique travaille sur W1/D1/H4/H1.",
+      "enum": [
+        "M1",
+        "M5",
+        "M15",
+        "M30",
+        "H1",
+        "H4",
+        "D1",
+        "W1"
+      ],
+      "title": "Timeframe",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Bougie OHLC normalisee (PLAN section 22).\n\nIdentite d'ingestion : `(pair, timeframe, open_time, source)`.\n\nLa duree `close_time - open_time` n'est volontairement pas contrainte a la\nduree nominale du timeframe : les bougies partielles de week-end et les\nconventions broker varient (a fixer apres l'audit broker de la phase 0).",
+  "properties": {
+    "close": {
+      "$ref": "#/$defs/Price"
+    },
+    "close_time": {
+      "format": "date-time",
+      "title": "Close Time",
+      "type": "string"
+    },
+    "high": {
+      "$ref": "#/$defs/Price"
+    },
+    "is_closed": {
+      "default": true,
+      "title": "Is Closed",
+      "type": "boolean"
+    },
+    "low": {
+      "$ref": "#/$defs/Price"
+    },
+    "open": {
+      "$ref": "#/$defs/Price"
+    },
+    "open_time": {
+      "format": "date-time",
+      "title": "Open Time",
+      "type": "string"
+    },
+    "pair": {
+      "$ref": "#/$defs/Pair"
+    },
+    "source": {
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    },
+    "timeframe": {
+      "$ref": "#/$defs/Timeframe"
+    },
+    "volume": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Volume"
+    }
+  },
+  "required": [
+    "pair",
+    "timeframe",
+    "open_time",
+    "close_time",
+    "open",
+    "high",
+    "low",
+    "close",
+    "source"
+  ],
+  "title": "Candle",
+  "type": "object"
+}

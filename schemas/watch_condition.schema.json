@@ -1,0 +1,157 @@
+{
+  "$defs": {
+    "Pair": {
+      "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+      "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+      "title": "Pair",
+      "type": "string"
+    },
+    "WatchConditionType": {
+      "description": "Types de conditions de surveillance (PLAN section 90).",
+      "enum": [
+        "PRICE_IN_ZONE",
+        "PRICE_BREAKS_LEVEL",
+        "CANDLE_CLOSE",
+        "MACRO_EVENT",
+        "SETUP_EXPIRY",
+        "VOLATILITY_THRESHOLD",
+        "SPREAD_THRESHOLD"
+      ],
+      "title": "WatchConditionType",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Condition de surveillance confiee au Watcher (PLAN section 90).\n\nC'est l'objet qui permet a Hermes de dormir entre deux evenements.",
+  "properties": {
+    "active": {
+      "default": true,
+      "title": "Active",
+      "type": "boolean"
+    },
+    "condition_payload": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Condition Payload",
+      "type": "object"
+    },
+    "correlation_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Correlation Id"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "expires_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expires At"
+    },
+    "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+    },
+    "last_evaluated_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Last Evaluated At"
+    },
+    "pair": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Pair"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "setup_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Setup Id"
+    },
+    "source": {
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    },
+    "type": {
+      "$ref": "#/$defs/WatchConditionType"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+    },
+    "version": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "source",
+    "type"
+  ],
+  "title": "WatchCondition",
+  "type": "object"
+}

@@ -1,0 +1,11 @@
+[Unit]
+Description=hermes-forex : verification horaire de l'horloge
+Documentation=file:/opt/hermes-forex/docs/runbooks/vps-operations.md
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1h
+Unit=hermes-clock-check.service
+
+[Install]
+WantedBy=timers.target

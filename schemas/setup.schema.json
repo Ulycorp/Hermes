@@ -1,0 +1,251 @@
+{
+  "$defs": {
+    "Direction": {
+      "enum": [
+        "LONG",
+        "SHORT"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
+    "Pair": {
+      "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+      "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+      "title": "Pair",
+      "type": "string"
+    },
+    "Price": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      ],
+      "description": "Prix strictement positif, serialise comme un decimal.\n\nLe type sous-jacent est `Decimal` et non `float` : sur le Forex une erreur\nd'arrondi au 5e chiffre change la distance au stop, donc la taille de\nposition (MASTER section 52).",
+      "title": "Price"
+    },
+    "SetupState": {
+      "description": "Etats d'un setup (MASTER section 31). Chaque transition est journalisee.",
+      "enum": [
+        "DISCOVERED",
+        "FUNDAMENTAL_VALIDATED",
+        "TECHNICAL_WAIT",
+        "READY_FOR_REVIEW",
+        "APPROVED_BY_HERMES",
+        "RISK_REJECTED",
+        "RISK_APPROVED",
+        "ORDER_PENDING",
+        "POSITION_OPEN",
+        "CANCELLED",
+        "INVALIDATED",
+        "EXPIRED",
+        "CLOSED",
+        "POST_ANALYZED"
+      ],
+      "title": "SetupState",
+      "type": "string"
+    },
+    "StrategyVersionSet": {
+      "additionalProperties": false,
+      "description": "Triplet de versions de strategie utilise par une analyse ou un trade.\n\nMASTER section 20 : chaque trade doit enregistrer les versions utilisees,\nafin de pouvoir repondre plusieurs mois plus tard a la question\n\"quelles regles s'appliquaient a ce trade ?\".",
+      "properties": {
+        "fundamental": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Fundamental",
+          "type": "string"
+        },
+        "risk": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Risk",
+          "type": "string"
+        },
+        "technical": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Technical",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fundamental",
+        "technical",
+        "risk"
+      ],
+      "title": "StrategyVersionSet",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Opportunite suivie, de sa detection a son analyse post-trade.\n\nMachine a etats : MASTER section 31. Chaque transition est journalisee.",
+  "properties": {
+    "correlation_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Correlation Id"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "direction": {
+      "$ref": "#/$defs/Direction"
+    },
+    "entry": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Price"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "expires_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expires At"
+    },
+    "fundamental_thesis_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Fundamental Thesis Id"
+    },
+    "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+    },
+    "invalidation_conditions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Invalidation Conditions",
+      "type": "array"
+    },
+    "pair": {
+      "$ref": "#/$defs/Pair"
+    },
+    "refresh_triggers": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Refresh Triggers",
+      "type": "array"
+    },
+    "rr": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rr"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source": {
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    },
+    "state": {
+      "$ref": "#/$defs/SetupState",
+      "default": "DISCOVERED"
+    },
+    "stop": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Price"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "strategy_versions": {
+      "$ref": "#/$defs/StrategyVersionSet"
+    },
+    "target": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Price"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "technical_setup_type": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Technical Setup Type"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+    },
+    "version": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "source",
+    "pair",
+    "direction",
+    "strategy_versions"
+  ],
+  "title": "Setup",
+  "type": "object"
+}

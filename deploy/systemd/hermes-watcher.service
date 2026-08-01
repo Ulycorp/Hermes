@@ -1,0 +1,58 @@
+[Unit]
+# Watcher 24/7 (PLAN sections 91 et 120-122).
+#
+# L'audit de la phase 0 a etabli que le framework n'offre aucune primitive de
+# planification (`cron / scheduler : NOT_SUPPORTED`) : le Watcher est un
+# processus Python autonome, supervise par systemd — jamais une session
+# Hermes vivante (invariant 6).
+Description=hermes-forex watcher (surveillance 24/7, sans LLM)
+Documentation=file:/opt/hermes-forex/docs/runbooks/vps-operations.md
+After=network-online.target postgresql.service time-sync.target
+Wants=network-online.target time-sync.target
+# `Requires` et non `Wants` : sans base, le service sort en code 1 de toute
+# facon (sequence de PLAN section 123).
+Requires=postgresql.service
+# Une boucle de redemarrage instantane masque la panne et sature les
+# journaux : au-dela de 5 echecs en 5 minutes, systemd s'arrete et
+# laisse l'unite en `failed`, donc visible. (Dans [Unit] : depuis
+# systemd 229, ces cles sont ignorees dans [Service].)
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=hermes
+Group=hermes
+WorkingDirectory=/opt/hermes-forex
+# Section 127 : les secrets viennent d'un fichier root:hermes en 640, jamais
+# d'un `Environment=` (visible dans `systemctl show`).
+EnvironmentFile=/opt/hermes-forex/.env
+ExecStart=/opt/hermes-forex/.venv/bin/python -m apps.watcher
+
+Restart=always
+RestartSec=10s
+
+# Arret propre : le tour en cours se termine et valide sa transaction.
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+# Durcissement : ce service lit des bougies et ecrit des evenements. Il n'a
+# besoin ni du reseau brut, ni d'ecrire hors de son repertoire.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+ReadWritePaths=/var/log/hermes-forex
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=hermes-watcher
+
+[Install]
+WantedBy=multi-user.target

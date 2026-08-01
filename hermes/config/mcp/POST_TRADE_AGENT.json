@@ -1,0 +1,64 @@
+{
+  "mcpServers": {
+    "experience": {
+      "args": [
+        "scripts/serve_mcp.py",
+        "--server",
+        "experience",
+        "--role",
+        "POST_TRADE_AGENT"
+      ],
+      "command": "python"
+    },
+    "macro-data": {
+      "args": [
+        "scripts/serve_mcp.py",
+        "--server",
+        "macro-data",
+        "--role",
+        "POST_TRADE_AGENT"
+      ],
+      "command": "python"
+    },
+    "market-data": {
+      "args": [
+        "scripts/serve_mcp.py",
+        "--server",
+        "market-data",
+        "--role",
+        "POST_TRADE_AGENT"
+      ],
+      "command": "python"
+    },
+    "portfolio": {
+      "args": [
+        "scripts/serve_mcp.py",
+        "--server",
+        "portfolio",
+        "--role",
+        "POST_TRADE_AGENT"
+      ],
+      "command": "python"
+    },
+    "risk": {
+      "args": [
+        "scripts/serve_mcp.py",
+        "--server",
+        "risk",
+        "--role",
+        "POST_TRADE_AGENT"
+      ],
+      "command": "python"
+    },
+    "technical-analysis": {
+      "args": [
+        "scripts/serve_mcp.py",
+        "--server",
+        "technical-analysis",
+        "--role",
+        "POST_TRADE_AGENT"
+      ],
+      "command": "python"
+    }
+  }
+}

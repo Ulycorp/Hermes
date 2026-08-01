@@ -1,0 +1,326 @@
+{
+  "$defs": {
+    "LessonEvidence": {
+      "additionalProperties": false,
+      "description": "Une preuve rattachee a une lecon : un trade, un backtest, une fenetre.",
+      "properties": {
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "kind": {
+          "minLength": 1,
+          "title": "Kind",
+          "type": "string"
+        },
+        "metric_delta": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Metric Delta"
+        },
+        "observed_at": {
+          "format": "date-time",
+          "title": "Observed At",
+          "type": "string"
+        },
+        "reference_id": {
+          "minLength": 1,
+          "title": "Reference Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "reference_id",
+        "observed_at"
+      ],
+      "title": "LessonEvidence",
+      "type": "object"
+    },
+    "LessonHypothesis": {
+      "additionalProperties": false,
+      "description": "Hypothese formalisee, exigee pour passer `UNDER_TEST` (PLAN section 111).",
+      "properties": {
+        "dataset": {
+          "minLength": 1,
+          "title": "Dataset",
+          "type": "string"
+        },
+        "minimum_effect": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Minimum Effect"
+        },
+        "minimum_sample": {
+          "minimum": 1,
+          "title": "Minimum Sample",
+          "type": "integer"
+        },
+        "statement": {
+          "minLength": 10,
+          "title": "Statement",
+          "type": "string"
+        },
+        "target_metric": {
+          "minLength": 1,
+          "title": "Target Metric",
+          "type": "string"
+        }
+      },
+      "required": [
+        "statement",
+        "target_metric",
+        "minimum_effect",
+        "minimum_sample",
+        "dataset"
+      ],
+      "title": "LessonHypothesis",
+      "type": "object"
+    },
+    "LessonStatus": {
+      "description": "Cycle de vie d'une lecon (MASTER section 18).\n\nUn seul trade ne doit jamais modifier une strategie.",
+      "enum": [
+        "OBSERVATION",
+        "HYPOTHESIS",
+        "UNDER_TEST",
+        "VALIDATED",
+        "REJECTED",
+        "DEPRECATED"
+      ],
+      "title": "LessonStatus",
+      "type": "string"
+    },
+    "StrategyArea": {
+      "description": "Domaine metier d'une regle ou d'une version de strategie.",
+      "enum": [
+        "FUNDAMENTAL",
+        "TECHNICAL",
+        "RISK"
+      ],
+      "title": "StrategyArea",
+      "type": "string"
+    },
+    "ValidationRun": {
+      "additionalProperties": false,
+      "description": "Resultat d'une etape de validation (backtest, walk-forward, shadow).",
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "baseline_metric": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Baseline Metric"
+        },
+        "candidate_metric": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Candidate Metric"
+        },
+        "favourable_windows": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Favourable Windows",
+          "type": "integer"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "passed": {
+          "default": false,
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "sample_size": {
+          "minimum": 0,
+          "title": "Sample Size",
+          "type": "integer"
+        },
+        "stage": {
+          "minLength": 1,
+          "title": "Stage",
+          "type": "string"
+        },
+        "windows": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Windows",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "stage",
+        "at",
+        "sample_size"
+      ],
+      "title": "ValidationRun",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Lecon en cours de vie (MASTER section 18).\n\n`status` ne change jamais tout seul : chaque transition passe par le\npipeline de validation, qui verifie ses conditions.",
+  "properties": {
+    "confidence": {
+      "default": 0.0,
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "correlation_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Correlation Id"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/LessonEvidence"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "hypothesis": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LessonHypothesis"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+    },
+    "pattern": {
+      "minLength": 1,
+      "title": "Pattern",
+      "type": "string"
+    },
+    "rejection_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rejection Reason"
+    },
+    "runs": {
+      "items": {
+        "$ref": "#/$defs/ValidationRun"
+      },
+      "title": "Runs",
+      "type": "array"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source": {
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/LessonStatus",
+      "default": "OBSERVATION"
+    },
+    "strategy_area": {
+      "$ref": "#/$defs/StrategyArea"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+    },
+    "version": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "source",
+    "strategy_area",
+    "pattern"
+  ],
+  "title": "Lesson",
+  "type": "object"
+}

@@ -1,0 +1,43 @@
+"""Metriques d'observabilite."""
+
+from infrastructure.metrics.registry import (
+    REGISTRY,
+    dependency_up,
+    events_backlog,
+    events_processed_total,
+    hermes_wakeups_total,
+    http_request_duration_seconds,
+    http_requests_total,
+    mcp_tool_calls_total,
+    mcp_tool_duration_seconds,
+    position_r_multiple,
+    positions_open,
+    post_trade_reports_total,
+    render_metrics,
+    service_info,
+    trading_enabled,
+    watcher_conditions,
+    watcher_cycle_seconds,
+    watcher_events_total,
+)
+
+__all__ = [
+    "REGISTRY",
+    "dependency_up",
+    "events_backlog",
+    "events_processed_total",
+    "hermes_wakeups_total",
+    "http_request_duration_seconds",
+    "http_requests_total",
+    "mcp_tool_calls_total",
+    "mcp_tool_duration_seconds",
+    "position_r_multiple",
+    "positions_open",
+    "post_trade_reports_total",
+    "render_metrics",
+    "service_info",
+    "trading_enabled",
+    "watcher_conditions",
+    "watcher_cycle_seconds",
+    "watcher_events_total",
+]

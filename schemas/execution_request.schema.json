@@ -1,0 +1,239 @@
+{
+  "$defs": {
+    "ApprovalToken": {
+      "additionalProperties": false,
+      "description": "Jeton d'approbation signe, emis par le Risk Engine (PLAN section 62).\n\nLa `signature` est un HMAC-SHA256 sur l'ensemble des champs de liaison :\nHermes ne peut ni forger un jeton, ni en modifier un seul champ. Le\nGateway verifie signature, expiration, usage unique et concordance avec\nla requete.",
+      "properties": {
+        "approval_id": {
+          "format": "uuid",
+          "title": "Approval Id",
+          "type": "string"
+        },
+        "decision_id": {
+          "format": "uuid",
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "direction": {
+          "$ref": "#/$defs/Direction"
+        },
+        "entry_max": {
+          "$ref": "#/$defs/Price"
+        },
+        "entry_min": {
+          "$ref": "#/$defs/Price"
+        },
+        "evaluation_id": {
+          "format": "uuid",
+          "title": "Evaluation Id",
+          "type": "string"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "issued_at": {
+          "format": "date-time",
+          "title": "Issued At",
+          "type": "string"
+        },
+        "max_quantity": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Max Quantity"
+        },
+        "pair": {
+          "$ref": "#/$defs/Pair"
+        },
+        "risk_pct": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Risk Pct"
+        },
+        "schema_version": {
+          "default": "1.0.0",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "signature": {
+          "maxLength": 64,
+          "minLength": 64,
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Signature",
+          "type": "string"
+        },
+        "stop": {
+          "$ref": "#/$defs/Price"
+        },
+        "target": {
+          "$ref": "#/$defs/Price"
+        }
+      },
+      "required": [
+        "decision_id",
+        "evaluation_id",
+        "pair",
+        "direction",
+        "max_quantity",
+        "entry_min",
+        "entry_max",
+        "stop",
+        "target",
+        "risk_pct",
+        "issued_at",
+        "expires_at",
+        "signature"
+      ],
+      "title": "ApprovalToken",
+      "type": "object"
+    },
+    "Direction": {
+      "enum": [
+        "LONG",
+        "SHORT"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
+    "OrderSide": {
+      "description": "Sens de l'ordre envoye au broker (PLAN section 63).",
+      "enum": [
+        "BUY",
+        "SELL"
+      ],
+      "title": "OrderSide",
+      "type": "string"
+    },
+    "OrderType": {
+      "description": "Type d'ordre.\n\nMARKET : execute immediatement au prix courant.\nLIMIT  : reste pending jusqu'a ce que le prix atteigne le niveau demande\n         (reserve du risque des le placement, sheet section 30).",
+      "enum": [
+        "MARKET",
+        "LIMIT"
+      ],
+      "title": "OrderType",
+      "type": "string"
+    },
+    "Pair": {
+      "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+      "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+      "title": "Pair",
+      "type": "string"
+    },
+    "Price": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      ],
+      "description": "Prix strictement positif, serialise comme un decimal.\n\nLe type sous-jacent est `Decimal` et non `float` : sur le Forex une erreur\nd'arrondi au 5e chiffre change la distance au stop, donc la taille de\nposition (MASTER section 52).",
+      "title": "Price"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Requete d'execution soumise au Gateway (PLAN section 63).\n\n`execution_request_id` est la cle d'idempotence : rejouer la meme requete\nne cree jamais un second ordre (PLAN sections 30 et 64).",
+  "properties": {
+    "approval": {
+      "$ref": "#/$defs/ApprovalToken"
+    },
+    "correlation_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Correlation Id"
+    },
+    "decision_id": {
+      "format": "uuid",
+      "title": "Decision Id",
+      "type": "string"
+    },
+    "execution_request_id": {
+      "format": "uuid",
+      "title": "Execution Request Id",
+      "type": "string"
+    },
+    "human_approved": {
+      "default": false,
+      "title": "Human Approved",
+      "type": "boolean"
+    },
+    "order_type": {
+      "$ref": "#/$defs/OrderType",
+      "default": "MARKET"
+    },
+    "pair": {
+      "$ref": "#/$defs/Pair"
+    },
+    "quantity": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      ],
+      "title": "Quantity"
+    },
+    "requested_price": {
+      "$ref": "#/$defs/Price"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "side": {
+      "$ref": "#/$defs/OrderSide"
+    },
+    "stop": {
+      "$ref": "#/$defs/Price"
+    },
+    "target": {
+      "$ref": "#/$defs/Price"
+    }
+  },
+  "required": [
+    "decision_id",
+    "approval",
+    "pair",
+    "side",
+    "quantity",
+    "requested_price",
+    "stop",
+    "target"
+  ],
+  "title": "ExecutionRequest",
+  "type": "object"
+}

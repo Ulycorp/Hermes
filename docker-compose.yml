@@ -1,0 +1,157 @@
+# Environnement local et VPS (PLAN sections 120-122).
+#
+# Regles :
+# - `restart: unless-stopped` sauf pour les jobs one-shot ;
+# - aucun service ne demarre avant que sa dependance soit *saine*
+#   (`condition: service_healthy`), pas seulement demarree ;
+# - les migrations tournent dans un service dedie, avant l'API.
+
+name: hermes-forex
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hermes}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hermes}
+      POSTGRES_DB: ${POSTGRES_DB:-hermes_forex}
+      # Horodatage coherent avec la convention UTC du systeme.
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hermes} -d ${POSTGRES_DB:-hermes_forex}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  migrations:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+    restart: "no"
+    env_file:
+      - .env
+    environment:
+      HERMES_DATABASE_URL: >-
+        postgresql+asyncpg://${POSTGRES_USER:-hermes}:${POSTGRES_PASSWORD:-hermes}@postgres:5432/${POSTGRES_DB:-hermes_forex}
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  control-api:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      HERMES_SERVICE_NAME: control-api
+      HERMES_DATABASE_URL: >-
+        postgresql+asyncpg://${POSTGRES_USER:-hermes}:${POSTGRES_PASSWORD:-hermes}@postgres:5432/${POSTGRES_DB:-hermes_forex}
+    ports:
+      - "${HERMES_API_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+
+  technical-engine:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      HERMES_SERVICE_NAME: technical-engine
+      HERMES_DATABASE_URL: >-
+        postgresql+asyncpg://${POSTGRES_USER:-hermes}:${POSTGRES_PASSWORD:-hermes}@postgres:5432/${POSTGRES_DB:-hermes_forex}
+    # Port interne 8000 (aligne sur le HEALTHCHECK de l'image), expose en 8001.
+    command:
+      ["uvicorn", "apps.technical_engine.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "${HERMES_TECHNICAL_PORT:-8001}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+
+  zone-engine:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      HERMES_SERVICE_NAME: zone-engine
+      HERMES_DATABASE_URL: >-
+        postgresql+asyncpg://${POSTGRES_USER:-hermes}:${POSTGRES_PASSWORD:-hermes}@postgres:5432/${POSTGRES_DB:-hermes_forex}
+    # Port interne 8000 (aligne sur le HEALTHCHECK de l'image), expose en 8002.
+    command:
+      ["uvicorn", "apps.zone_engine.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "${HERMES_ZONE_PORT:-8002}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+
+  risk-engine:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      HERMES_SERVICE_NAME: risk-engine
+      HERMES_DATABASE_URL: >-
+        postgresql+asyncpg://${POSTGRES_USER:-hermes}:${POSTGRES_PASSWORD:-hermes}@postgres:5432/${POSTGRES_DB:-hermes_forex}
+    # Port interne 8000 (aligne sur le HEALTHCHECK de l'image), expose en 8003.
+    command:
+      ["uvicorn", "apps.risk_engine.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "${HERMES_RISK_PORT:-8003}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+
+  execution-gateway:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      HERMES_SERVICE_NAME: execution-gateway
+      HERMES_DATABASE_URL: >-
+        postgresql+asyncpg://${POSTGRES_USER:-hermes}:${POSTGRES_PASSWORD:-hermes}@postgres:5432/${POSTGRES_DB:-hermes_forex}
+    # Port interne 8000 (aligne sur le HEALTHCHECK de l'image), expose en 8004.
+    command:
+      ["uvicorn", "apps.execution_gateway.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "${HERMES_EXECUTION_PORT:-8004}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+
+volumes:
+  postgres_data:

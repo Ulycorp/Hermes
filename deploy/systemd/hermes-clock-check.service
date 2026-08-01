@@ -1,0 +1,18 @@
+[Unit]
+# Verification de l'horloge systeme (PLAN section 126).
+Description=hermes-forex : verification de la synchronisation NTP
+Documentation=file:/opt/hermes-forex/docs/runbooks/vps-operations.md
+After=time-sync.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/hermes-forex/deploy/systemd/clock-check.sh
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=hermes-clock-check

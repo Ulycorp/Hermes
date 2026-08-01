@@ -1,0 +1,33 @@
+# Rotation des journaux (PLAN section 125 : « eviter saturation disque »).
+#
+# Trois flux de journaux existent, et ils ne se rotationnent pas de la meme
+# facon — les confondre laisse toujours un des trois grossir sans limite :
+#
+#   1. services applicatifs sous Docker  -> pilote json-file, plafonne dans
+#      `deploy/docker/docker-compose.prod.yml` (10 Mo x 10 par service) ;
+#   2. services applicatifs sous systemd -> journald, plafonne par
+#      `SystemMaxUse` dans `/etc/systemd/journald.conf` (cf. runbook) ;
+#   3. scripts d'exploitation (sauvegarde, restauration, horloge) qui
+#      redirigent vers un fichier -> ce fichier-ci.
+#
+# A installer dans /etc/logrotate.d/hermes-forex.
+
+/var/log/hermes-forex/*.log {
+    daily
+    rotate 30
+    # Un VPS de demonstration a peu de disque : compresser des journaux
+    # structures en JSON divise leur taille par dix environ.
+    compress
+    delaycompress
+    # Un service arrete n'a pas de journal : ne pas echouer pour autant.
+    missingok
+    notifempty
+    # Ne jamais rotationner un fichier vide, ni laisser un fichier absent
+    # bloquer la rotation des autres.
+    create 0640 hermes hermes
+    # Plafond dur, meme si la taille explose avant la rotation quotidienne.
+    maxsize 50M
+    # Les scripts ecrivent en append sans garder de descripteur ouvert entre
+    # deux executions : `copytruncate` est inutile et perdrait des lignes.
+    su hermes hermes
+}

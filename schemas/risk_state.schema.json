@@ -1,0 +1,212 @@
+{
+  "$defs": {
+    "Money": {
+      "additionalProperties": false,
+      "description": "Montant monetaire. Le montant peut etre negatif (PnL realise).",
+      "properties": {
+        "amount": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Amount"
+        },
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        }
+      },
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "title": "Money",
+      "type": "object"
+    },
+    "RiskLockState": {
+      "description": "Etats journaliers du Risk Engine (MASTER section 32, sheet section 38).",
+      "enum": [
+        "ACTIVE",
+        "WAITING",
+        "LOCKED_WIN",
+        "LOCKED_TWO_LOSSES",
+        "LOCKED_MAX_TRADES",
+        "LOCKED_MAX_OPEN_POSITIONS",
+        "LOCKED_RISK_BUDGET",
+        "LOCKED_PORTFOLIO_RISK",
+        "KILL_SWITCH"
+      ],
+      "title": "RiskLockState",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Etat journalier du Risk Engine (PLAN section 46).\n\nLes compteurs sont remis a zero par un reset journalier atomique ; les\npositions ouvertes ne sont jamais fermees par le reset (sheet section 4).\n\nLes registres par identifiant garantissent l'idempotence (MASTER §30) :\nun evenement rejoue (ordre re-place, cloture dupliquee) ne modifie jamais\ndeux fois les compteurs. `reservations` porte le risque reserve par ordre\nou position **du jour**, en % de l'equity de reference (sheet §30 :\noption stricte, reservation des le placement de l'ordre).",
+  "properties": {
+    "business_date": {
+      "format": "date",
+      "title": "Business Date",
+      "type": "string"
+    },
+    "closed_losses_today": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Closed Losses Today",
+      "type": "integer"
+    },
+    "closed_wins_today": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Closed Wins Today",
+      "type": "integer"
+    },
+    "correlation_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Correlation Id"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "daily_realized_loss": {
+      "$ref": "#/$defs/Money"
+    },
+    "daily_risk_limit": {
+      "$ref": "#/$defs/Money"
+    },
+    "daily_risk_reserved": {
+      "$ref": "#/$defs/Money"
+    },
+    "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+    },
+    "kill_switch_engaged": {
+      "default": false,
+      "title": "Kill Switch Engaged",
+      "type": "boolean"
+    },
+    "lock_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Lock Reason"
+    },
+    "lock_state": {
+      "$ref": "#/$defs/RiskLockState",
+      "default": "ACTIVE"
+    },
+    "new_trades_today": {
+      "default": 0,
+      "minimum": 0,
+      "title": "New Trades Today",
+      "type": "integer"
+    },
+    "open_position_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Open Position Ids",
+      "type": "array"
+    },
+    "open_positions": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Open Positions",
+      "type": "integer"
+    },
+    "processed_closure_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Processed Closure Ids",
+      "type": "array"
+    },
+    "reference_equity": {
+      "$ref": "#/$defs/Money"
+    },
+    "registered_trade_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Registered Trade Ids",
+      "type": "array"
+    },
+    "reservations": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "type": "string"
+          }
+        ]
+      },
+      "title": "Reservations",
+      "type": "object"
+    },
+    "reset_at": {
+      "format": "date-time",
+      "title": "Reset At",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source": {
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+    },
+    "version": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "source",
+    "business_date",
+    "reference_equity",
+    "daily_risk_limit",
+    "daily_risk_reserved",
+    "daily_realized_loss",
+    "reset_at"
+  ],
+  "title": "RiskState",
+  "type": "object"
+}

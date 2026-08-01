@@ -1,0 +1,93 @@
+{
+  "$defs": {
+    "DataProvenance": {
+      "additionalProperties": false,
+      "description": "Enveloppe point-in-time obligatoire de toute donnee macro.",
+      "properties": {
+        "effective_at": {
+          "format": "date-time",
+          "title": "Effective At",
+          "type": "string"
+        },
+        "published_at": {
+          "format": "date-time",
+          "title": "Published At",
+          "type": "string"
+        },
+        "retrieved_at": {
+          "format": "date-time",
+          "title": "Retrieved At",
+          "type": "string"
+        },
+        "revision": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "published_at",
+        "effective_at",
+        "retrieved_at"
+      ],
+      "title": "DataProvenance",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Point de courbe de taux ou d'OIS.\n\nSert au controle croise de la strategie fondamentale : si la reaction du\nmarche de taux contredit la lecture, c'est un signal d'erreur\nd'interpretation.",
+  "properties": {
+    "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "title": "Currency",
+      "type": "string"
+    },
+    "curve": {
+      "minLength": 1,
+      "title": "Curve",
+      "type": "string"
+    },
+    "observed_at": {
+      "format": "date-time",
+      "title": "Observed At",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/DataProvenance"
+    },
+    "tenor": {
+      "minLength": 1,
+      "title": "Tenor",
+      "type": "string"
+    },
+    "value_pct": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      ],
+      "title": "Value Pct"
+    }
+  },
+  "required": [
+    "currency",
+    "curve",
+    "tenor",
+    "value_pct",
+    "observed_at",
+    "provenance"
+  ],
+  "title": "RateObservation",
+  "type": "object"
+}

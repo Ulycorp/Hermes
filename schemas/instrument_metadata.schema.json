@@ -1,0 +1,105 @@
+{
+  "$defs": {
+    "Pair": {
+      "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+      "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+      "title": "Pair",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Metadonnees de l'instrument necessaires au sizing (PLAN section 50).\n\n`quote_to_account_rate` : valeur d'une unite de devise de cotation en\ndevise du compte (1 lorsque les deux coincident). Fournie par l'appelant\ntant que l'audit broker (phase 0) n'a pas branche une source de taux —\nconversion deterministe exigee par le plan.",
+  "properties": {
+    "account_currency": {
+      "pattern": "^[A-Z]{3}$",
+      "title": "Account Currency",
+      "type": "string"
+    },
+    "max_units": {
+      "anyOf": [
+        {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "gt": 0
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Units"
+    },
+    "min_units": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      ],
+      "default": "1",
+      "title": "Min Units"
+    },
+    "pair": {
+      "$ref": "#/$defs/Pair"
+    },
+    "pip_size": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      ],
+      "title": "Pip Size"
+    },
+    "quote_to_account_rate": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      ],
+      "title": "Quote To Account Rate"
+    },
+    "unit_step": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      ],
+      "default": "1",
+      "title": "Unit Step"
+    }
+  },
+  "required": [
+    "pair",
+    "pip_size",
+    "quote_to_account_rate",
+    "account_currency"
+  ],
+  "title": "InstrumentMetadata",
+  "type": "object"
+}

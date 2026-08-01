@@ -1,0 +1,147 @@
+{
+  "$defs": {
+    "ComponentHealth": {
+      "additionalProperties": false,
+      "description": "Etat d'une dependance verifiee par `/health/ready`.",
+      "properties": {
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "latency_ms": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Latency Ms"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/HealthState"
+        }
+      },
+      "required": [
+        "name",
+        "state"
+      ],
+      "title": "ComponentHealth",
+      "type": "object"
+    },
+    "Environment": {
+      "description": "Environnement applicatif (PLAN section 14).",
+      "enum": [
+        "dev",
+        "test",
+        "demo",
+        "live"
+      ],
+      "title": "Environment",
+      "type": "string"
+    },
+    "HealthState": {
+      "enum": [
+        "UP",
+        "DEGRADED",
+        "DOWN"
+      ],
+      "title": "HealthState",
+      "type": "string"
+    },
+    "TradingMode": {
+      "description": "Modes operationnels (FONCTIONNEMENT section 42).\n\nProgression imposee : OBSERVE -> SHADOW -> DEMO_MANUAL_APPROVAL ->\nDEMO_AUTONOMOUS. LIVE n'est pas active initialement.",
+      "enum": [
+        "OBSERVE",
+        "SHADOW",
+        "DEMO_MANUAL_APPROVAL",
+        "DEMO_AUTONOMOUS",
+        "LIVE"
+      ],
+      "title": "TradingMode",
+      "type": "string"
+    },
+    "TradingStatus": {
+      "description": "Resultat du controle de securite au demarrage (PLAN section 150).",
+      "enum": [
+        "TRADING_ENABLED",
+        "TRADING_DISABLED"
+      ],
+      "title": "TradingStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Reponse des endpoints de sante.\n\n`trading_status` expose le verrou de securite demo (PLAN section 150) :\nun service peut etre techniquement `UP` tout en ayant le trading desactive.",
+  "properties": {
+    "checked_at": {
+      "format": "date-time",
+      "title": "Checked At",
+      "type": "string"
+    },
+    "components": {
+      "items": {
+        "$ref": "#/$defs/ComponentHealth"
+      },
+      "title": "Components",
+      "type": "array"
+    },
+    "demo_mode": {
+      "title": "Demo Mode",
+      "type": "boolean"
+    },
+    "environment": {
+      "$ref": "#/$defs/Environment"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "service": {
+      "title": "Service",
+      "type": "string"
+    },
+    "state": {
+      "$ref": "#/$defs/HealthState"
+    },
+    "trading_mode": {
+      "$ref": "#/$defs/TradingMode"
+    },
+    "trading_status": {
+      "$ref": "#/$defs/TradingStatus"
+    },
+    "version": {
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "service",
+    "state",
+    "version",
+    "environment",
+    "demo_mode",
+    "trading_mode",
+    "trading_status"
+  ],
+  "title": "HealthStatus",
+  "type": "object"
+}

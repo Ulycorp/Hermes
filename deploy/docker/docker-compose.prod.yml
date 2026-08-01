@@ -1,0 +1,201 @@
+# Pile VPS (PLAN sections 120-122, 125, 127 ; MASTER section 50).
+#
+# Fichier **autonome** : il ne surcharge pas `docker-compose.yml`, il le
+# remplace. Les chemins sont relatifs a la racine du depot, d'ou le
+# `--project-directory` obligatoire :
+#
+#   docker compose -f deploy/docker/docker-compose.prod.yml \
+#                  --project-directory . up -d
+#
+# Ce que cette pile garantit, service par service :
+#
+# - `restart: unless-stopped` partout sauf les taches ponctuelles
+#   (section 121). « unless-stopped » et non « always » : un service arrete
+#   a la main apres incident doit **rester** arrete, y compris apres un
+#   reboot du VPS ;
+# - aucun service ne demarre avant que sa dependance soit *saine*, pas
+#   seulement lancee (section 122) ;
+# - rotation des journaux sur chaque service (section 125) : sans elle, un
+#   VPS de demonstration sature son disque en quelques semaines et le
+#   systeme meurt d'une panne qui n'a rien a voir avec le trading ;
+# - plafonds memoire, pour qu'un service emballe ne tue pas PostgreSQL ;
+# - un seul port publie, sur la boucle locale : un moteur de trading n'a
+#   rien a exposer a Internet. L'acces distant passe par un tunnel SSH.
+#
+# Trois services de PLAN section 120 sont absents, deliberement :
+#
+#   broker-mcp / other-mcp : les serveurs MCP ne sont pas des demons. Le
+#     transport retenu (ADR 004, audit du framework) est stdio : le binaire
+#     Hermes les lance lui-meme via `--mcp-config` et les arrete en fin de
+#     session. En faire des conteneurs permanents supposerait un transport
+#     HTTP absent de la version installee — ce que les regles de travail du
+#     depot interdisent explicitement.
+#
+#   hermes : Claude Code s'invoque en mode headless, une execution par cycle
+#     d'analyse, jamais en processus resident. Le declencheur est le
+#     event-worker ou le scheduler. Tant que P7-001 (invocation reelle
+#     validee contre le binaire installe) n'est pas leve, aucun conteneur ne
+#     doit pretendre l'heberger.
+#
+# Le connecteur du broker de demonstration n'existe pas non plus : il
+# demande un compte Capital.com reel (broker-audit section 8). La pile
+# demarre donc en `TRADING_DISABLED`, et la sequence de PLAN section 123 le
+# dit dans les journaux plutot que de le taire. C'est le comportement voulu.
+
+name: hermes-forex
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "10"
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: deploy/docker/Dockerfile
+  restart: unless-stopped
+  logging: *logging
+  # Section 127 : les secrets vivent dans un fichier hors image, proprietaire
+  # root et en 600 (cf. `docs/runbooks/vps-operations.md`). Rien n'est jamais
+  # copie dans une couche Docker.
+  env_file:
+    - .env
+  environment: &app-env
+    HERMES_DATABASE_URL: >-
+      postgresql+asyncpg://${POSTGRES_USER:-hermes}:${POSTGRES_PASSWORD:-hermes}@postgres:5432/${POSTGRES_DB:-hermes_forex}
+    TZ: UTC
+  depends_on:
+    postgres:
+      condition: service_healthy
+    migrations:
+      condition: service_completed_successfully
+  deploy:
+    resources:
+      limits:
+        memory: 512M
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hermes}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hermes}
+      POSTGRES_DB: ${POSTGRES_DB:-hermes_forex}
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./deploy/backup/dumps:/backups
+    healthcheck:
+      test:
+        ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hermes} -d ${POSTGRES_DB:-hermes_forex}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  migrations:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile
+    restart: "no"
+    logging: *logging
+    env_file:
+      - .env
+    environment:
+      HERMES_DATABASE_URL: >-
+        postgresql+asyncpg://${POSTGRES_USER:-hermes}:${POSTGRES_PASSWORD:-hermes}@postgres:5432/${POSTGRES_DB:-hermes_forex}
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # -- Services HTTP ----------------------------------------------------
+
+  control-api:
+    <<: *app
+    environment:
+      <<: *app-env
+      HERMES_SERVICE_NAME: control-api
+    ports:
+      - "127.0.0.1:${HERMES_API_PORT:-8000}:8000"
+
+  technical-engine:
+    <<: *app
+    environment:
+      <<: *app-env
+      HERMES_SERVICE_NAME: technical-engine
+    command:
+      ["uvicorn", "apps.technical_engine.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+  zone-engine:
+    <<: *app
+    environment:
+      <<: *app-env
+      HERMES_SERVICE_NAME: zone-engine
+    command: ["uvicorn", "apps.zone_engine.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+  risk-engine:
+    <<: *app
+    environment:
+      <<: *app-env
+      HERMES_SERVICE_NAME: risk-engine
+    command: ["uvicorn", "apps.risk_engine.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+  execution-gateway:
+    <<: *app
+    environment:
+      <<: *app-env
+      HERMES_SERVICE_NAME: execution-gateway
+    command:
+      ["uvicorn", "apps.execution_gateway.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+  # -- Services de fond -------------------------------------------------
+  #
+  # Ni HTTP ni planifies par le framework : ce sont des processus Python
+  # autonomes (audit phase 0 : `cron / scheduler : NOT_SUPPORTED`). Chacun
+  # execute la sequence de PLAN section 123 avant sa boucle et sort en code 1
+  # si la base est injoignable ; `unless-stopped` le relance. C'est le
+  # « chaque service attend son dependency health » de la section 122,
+  # applique par le service lui-meme et pas seulement par l'orchestrateur.
+  #
+  # `healthcheck: disable` neutralise celui de l'image, qui interroge un
+  # endpoint HTTP que ces services n'exposent pas : sans cela, ils
+  # apparaitraient perpetuellement `unhealthy`.
+
+  watcher:
+    <<: *app
+    environment:
+      <<: *app-env
+      HERMES_SERVICE_NAME: watcher
+    command: ["python", "-m", "apps.watcher"]
+    healthcheck:
+      disable: true
+
+  scheduler:
+    <<: *app
+    environment:
+      <<: *app-env
+      HERMES_SERVICE_NAME: scheduler
+    command: ["python", "-m", "apps.scheduler"]
+    healthcheck:
+      disable: true
+
+  event-worker:
+    <<: *app
+    environment:
+      <<: *app-env
+      HERMES_SERVICE_NAME: event-worker
+    command: ["python", "-m", "apps.event_worker"]
+    healthcheck:
+      disable: true
+
+volumes:
+  postgres_data:

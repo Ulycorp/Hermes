@@ -1,0 +1,34 @@
+{
+  "mcpServers": {
+    "market-data": {
+      "args": [
+        "scripts/serve_mcp.py",
+        "--server",
+        "market-data",
+        "--role",
+        "PORTFOLIO_AGENT"
+      ],
+      "command": "python"
+    },
+    "portfolio": {
+      "args": [
+        "scripts/serve_mcp.py",
+        "--server",
+        "portfolio",
+        "--role",
+        "PORTFOLIO_AGENT"
+      ],
+      "command": "python"
+    },
+    "risk": {
+      "args": [
+        "scripts/serve_mcp.py",
+        "--server",
+        "risk",
+        "--role",
+        "PORTFOLIO_AGENT"
+      ],
+      "command": "python"
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "$defs": {
+    "TradingStatus": {
+      "description": "Resultat du controle de securite au demarrage (PLAN section 150).",
+      "enum": [
+        "TRADING_ENABLED",
+        "TRADING_DISABLED"
+      ],
+      "title": "TradingStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Resultat du controle de securite au demarrage (PLAN section 150).\n\n`status` vaut TRADING_DISABLED des qu'un seul controle echoue ; `reasons`\nliste tous les motifs pour qu'un incident soit diagnosticable sans relire\nla configuration.",
+  "properties": {
+    "broker_writes_allowed": {
+      "default": false,
+      "title": "Broker Writes Allowed",
+      "type": "boolean"
+    },
+    "reasons": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+    },
+    "status": {
+      "$ref": "#/$defs/TradingStatus"
+    }
+  },
+  "required": [
+    "status"
+  ],
+  "title": "TradingSafety",
+  "type": "object"
+}

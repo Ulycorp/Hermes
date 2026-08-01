@@ -1,0 +1,975 @@
+{
+  "$defs": {
+    "BollingerBands": {
+      "additionalProperties": false,
+      "description": "Bandes de Bollinger et largeur relative (strategie section 11).",
+      "properties": {
+        "algorithm_version": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Algorithm Version",
+          "type": "string"
+        },
+        "band_width": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Band Width"
+        },
+        "band_width_percentile": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Band Width Percentile"
+        },
+        "lower": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Lower"
+        },
+        "middle": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Middle"
+        },
+        "period": {
+          "minimum": 2,
+          "title": "Period",
+          "type": "integer"
+        },
+        "squeeze": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Squeeze"
+        },
+        "stddev_multiplier": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Stddev Multiplier"
+        },
+        "upper": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Upper"
+        }
+      },
+      "required": [
+        "period",
+        "stddev_multiplier",
+        "middle",
+        "upper",
+        "lower",
+        "band_width",
+        "algorithm_version"
+      ],
+      "title": "BollingerBands",
+      "type": "object"
+    },
+    "CandlePatternType": {
+      "description": "Figures de chandeliers retenues (PLAN section 28, strategie section 12).\n\nMorning star et evening star sont implementees mais desactivees par\ndefaut : le document metier ne les retient que si leur valeur est\nconfirmee par les tests.",
+      "enum": [
+        "BULLISH_ENGULFING",
+        "BEARISH_ENGULFING",
+        "PIN_BAR",
+        "HAMMER",
+        "SHOOTING_STAR",
+        "MORNING_STAR",
+        "EVENING_STAR"
+      ],
+      "title": "CandlePatternType",
+      "type": "string"
+    },
+    "ConfirmationAssessment": {
+      "additionalProperties": false,
+      "description": "Verdict de la bougie de confirmation (PLAN section 29).",
+      "properties": {
+        "algorithm_version": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Algorithm Version",
+          "type": "string"
+        },
+        "checks": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Checks",
+          "type": "object"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "status": {
+          "$ref": "#/$defs/ConfirmationStatus"
+        }
+      },
+      "required": [
+        "status",
+        "checks",
+        "algorithm_version"
+      ],
+      "title": "ConfirmationAssessment",
+      "type": "object"
+    },
+    "ConfirmationStatus": {
+      "description": "Verdict du Confirmation Engine (PLAN section 29, strategie section 13).\n\nUNCONFIRMED = la bougie suivante n'a pas confirme sans detruire le\npattern : le setup reste en WAIT. REJECTED = le pattern est detruit.",
+      "enum": [
+        "CONFIRMED",
+        "UNCONFIRMED",
+        "REJECTED"
+      ],
+      "title": "ConfirmationStatus",
+      "type": "string"
+    },
+    "DowRegime": {
+      "description": "Sortie du Dow Engine (PLAN section 27).",
+      "enum": [
+        "BULLISH",
+        "BEARISH",
+        "RANGE",
+        "TRANSITION",
+        "UNKNOWN"
+      ],
+      "title": "DowRegime",
+      "type": "string"
+    },
+    "DowStructure": {
+      "additionalProperties": false,
+      "description": "Structure Dow calculee sur les swings confirmes (PLAN section 27).",
+      "properties": {
+        "algorithm_version": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Algorithm Version",
+          "type": "string"
+        },
+        "break_of_structure": {
+          "default": false,
+          "title": "Break Of Structure",
+          "type": "boolean"
+        },
+        "last_high": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Swing"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "last_low": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Swing"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "regime": {
+          "$ref": "#/$defs/DowRegime"
+        },
+        "sequence": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sequence",
+          "type": "array"
+        },
+        "swing_count": {
+          "minimum": 0,
+          "title": "Swing Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "regime",
+        "swing_count",
+        "algorithm_version"
+      ],
+      "title": "DowStructure",
+      "type": "object"
+    },
+    "EmaAlignment": {
+      "description": "Alignement prix/EMA20/EMA50/EMA200 (strategie technique section 8).\n\nBULLISH_STACK = prix > EMA20 > EMA50 > EMA200 (inegalites strictes).",
+      "enum": [
+        "BULLISH_STACK",
+        "BEARISH_STACK",
+        "MIXED"
+      ],
+      "title": "EmaAlignment",
+      "type": "string"
+    },
+    "EmaSet": {
+      "additionalProperties": false,
+      "description": "EMA 20/50/200 et alignement (strategie technique section 8).",
+      "properties": {
+        "algorithm_version": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Algorithm Version",
+          "type": "string"
+        },
+        "alignment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EmaAlignment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "ema20": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ema20"
+        },
+        "ema200": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ema200"
+        },
+        "ema50": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ema50"
+        }
+      },
+      "required": [
+        "algorithm_version"
+      ],
+      "title": "EmaSet",
+      "type": "object"
+    },
+    "IndicatorValue": {
+      "additionalProperties": false,
+      "description": "Valeur d'indicateur versionnee (PLAN section 25).",
+      "properties": {
+        "algorithm_version": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Algorithm Version",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "period": {
+          "minimum": 1,
+          "title": "Period",
+          "type": "integer"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "name",
+        "period",
+        "value",
+        "algorithm_version"
+      ],
+      "title": "IndicatorValue",
+      "type": "object"
+    },
+    "MomentumDirection": {
+      "description": "Direction courte du momentum (comparaison des deux derniers RSI).",
+      "enum": [
+        "RISING",
+        "FALLING",
+        "FLAT"
+      ],
+      "title": "MomentumDirection",
+      "type": "string"
+    },
+    "Pair": {
+      "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+      "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+      "title": "Pair",
+      "type": "string"
+    },
+    "PatternDirection": {
+      "description": "Sens d'une figure de chandelier.",
+      "enum": [
+        "BULLISH",
+        "BEARISH"
+      ],
+      "title": "PatternDirection",
+      "type": "string"
+    },
+    "PatternMatch": {
+      "additionalProperties": false,
+      "description": "Figure de chandelier detectee (PLAN section 28).",
+      "properties": {
+        "algorithm_version": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Algorithm Version",
+          "type": "string"
+        },
+        "candle_open_times": {
+          "items": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Candle Open Times",
+          "type": "array"
+        },
+        "direction": {
+          "$ref": "#/$defs/PatternDirection"
+        },
+        "envelope_high": {
+          "$ref": "#/$defs/Price"
+        },
+        "envelope_low": {
+          "$ref": "#/$defs/Price"
+        },
+        "pattern": {
+          "$ref": "#/$defs/CandlePatternType"
+        },
+        "signal_close_time": {
+          "format": "date-time",
+          "title": "Signal Close Time",
+          "type": "string"
+        },
+        "strength": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Strength",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "pattern",
+        "direction",
+        "strength",
+        "candle_open_times",
+        "envelope_high",
+        "envelope_low",
+        "signal_close_time",
+        "algorithm_version"
+      ],
+      "title": "PatternMatch",
+      "type": "object"
+    },
+    "PatternSignal": {
+      "additionalProperties": false,
+      "description": "Figure detectee sur l'avant-derniere bougie + verdict de la derniere.\n\nCorrespond au bloc `candlestick {pattern, confirmed}` du format de sortie\nde la strategie technique (section 26).",
+      "properties": {
+        "confirmation": {
+          "$ref": "#/$defs/ConfirmationAssessment"
+        },
+        "pattern": {
+          "$ref": "#/$defs/PatternMatch"
+        }
+      },
+      "required": [
+        "pattern",
+        "confirmation"
+      ],
+      "title": "PatternSignal",
+      "type": "object"
+    },
+    "Price": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      ],
+      "description": "Prix strictement positif, serialise comme un decimal.\n\nLe type sous-jacent est `Decimal` et non `float` : sur le Forex une erreur\nd'arrondi au 5e chiffre change la distance au stop, donc la taille de\nposition (MASTER section 52).",
+      "title": "Price"
+    },
+    "PriceExtension": {
+      "additionalProperties": false,
+      "description": "Extension du prix en multiples d'ATR (PLAN section 31).\n\nMetrique brute, signee (positive = prix au-dessus de la reference).\nElle n'est **pas** convertie en decision metier a ce stade.",
+      "properties": {
+        "atr": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Atr"
+        },
+        "ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Ratio"
+        },
+        "reference": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Reference"
+        },
+        "reference_name": {
+          "minLength": 1,
+          "title": "Reference Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reference_name",
+        "reference",
+        "atr",
+        "ratio"
+      ],
+      "title": "PriceExtension",
+      "type": "object"
+    },
+    "RsiIndicator": {
+      "additionalProperties": false,
+      "description": "RSI et direction courte du momentum.",
+      "properties": {
+        "algorithm_version": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Algorithm Version",
+          "type": "string"
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MomentumDirection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "period": {
+          "minimum": 1,
+          "title": "Period",
+          "type": "integer"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "maximum": 100.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "period",
+        "value",
+        "algorithm_version"
+      ],
+      "title": "RsiIndicator",
+      "type": "object"
+    },
+    "Swing": {
+      "additionalProperties": false,
+      "description": "Point de retournement confirme (PLAN section 26).\n\n`confirmed_at` est posterieur au swing : l'algorithme exige `lookback`\nbougies cloturees apres l'extremum. En backtest, le swing ne peut pas\netre utilise avant `confirmed_at`.",
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "atr_distance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Atr Distance"
+        },
+        "confirmed_at": {
+          "format": "date-time",
+          "title": "Confirmed At",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/SwingKind"
+        },
+        "price": {
+          "$ref": "#/$defs/Price"
+        },
+        "prominence": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Prominence"
+        }
+      },
+      "required": [
+        "kind",
+        "at",
+        "price",
+        "prominence",
+        "confirmed_at"
+      ],
+      "title": "Swing",
+      "type": "object"
+    },
+    "SwingKind": {
+      "description": "Nature d'un point de retournement (PLAN section 26).",
+      "enum": [
+        "HIGH",
+        "LOW"
+      ],
+      "title": "SwingKind",
+      "type": "string"
+    },
+    "Timeframe": {
+      "description": "Unites de temps. La strategie technique travaille sur W1/D1/H4/H1.",
+      "enum": [
+        "M1",
+        "M5",
+        "M15",
+        "M30",
+        "H1",
+        "H4",
+        "D1",
+        "W1"
+      ],
+      "title": "Timeframe",
+      "type": "string"
+    },
+    "TimeframeTechnicals": {
+      "additionalProperties": false,
+      "description": "Vue technique complete d'un timeframe.\n\nLes champs None signalent un warmup insuffisant ; la liste `warnings`\nen donne la raison exacte (PLAN section 151 : ne jamais deviner).",
+      "properties": {
+        "atr": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IndicatorValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "bollinger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BollingerBands"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "candle_count": {
+          "minimum": 0,
+          "title": "Candle Count",
+          "type": "integer"
+        },
+        "data_as_of": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data As Of"
+        },
+        "data_from": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data From"
+        },
+        "dow": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DowStructure"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "ema": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EmaSet"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "extensions": {
+          "items": {
+            "$ref": "#/$defs/PriceExtension"
+          },
+          "title": "Extensions",
+          "type": "array"
+        },
+        "last_close": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Price"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "patterns": {
+          "items": {
+            "$ref": "#/$defs/PatternMatch"
+          },
+          "title": "Patterns",
+          "type": "array"
+        },
+        "rsi": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RsiIndicator"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "signal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PatternSignal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "swings": {
+          "items": {
+            "$ref": "#/$defs/Swing"
+          },
+          "title": "Swings",
+          "type": "array"
+        },
+        "timeframe": {
+          "$ref": "#/$defs/Timeframe"
+        },
+        "volatility": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VolatilityAssessment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "timeframe",
+        "candle_count"
+      ],
+      "title": "TimeframeTechnicals",
+      "type": "object"
+    },
+    "VolatilityAssessment": {
+      "additionalProperties": false,
+      "description": "Etat de volatilite par percentile d'ATR (PLAN section 30).\n\nLe percentile brut est conserve ; l'etat est None quand l'historique est\ninsuffisant pour un percentile honnete.",
+      "properties": {
+        "algorithm_version": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Algorithm Version",
+          "type": "string"
+        },
+        "atr": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Atr"
+        },
+        "percentile": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Percentile"
+        },
+        "sample_size": {
+          "minimum": 0,
+          "title": "Sample Size",
+          "type": "integer"
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VolatilityState"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "window": {
+          "minimum": 1,
+          "title": "Window",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "atr",
+        "window",
+        "sample_size",
+        "algorithm_version"
+      ],
+      "title": "VolatilityAssessment",
+      "type": "object"
+    },
+    "VolatilityState": {
+      "description": "Etat de volatilite par percentile d'ATR (PLAN section 30).",
+      "enum": [
+        "LOW",
+        "NORMAL",
+        "HIGH",
+        "EXTREME"
+      ],
+      "title": "VolatilityState",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Snapshot technique multi-timeframes (PLAN sections 32 et 139).\n\nDeterministe : memes bougies + meme configuration = meme snapshot,\noctet pour octet. Aucune horloge murale n'y figure ; `as_of` est la\nbarriere anti look-ahead appliquee aux bougies.",
+  "properties": {
+    "as_of": {
+      "format": "date-time",
+      "title": "As Of",
+      "type": "string"
+    },
+    "config_fingerprint": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Config Fingerprint",
+      "type": "string"
+    },
+    "engine_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Engine Version",
+      "type": "string"
+    },
+    "pair": {
+      "$ref": "#/$defs/Pair"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "timeframes": {
+      "additionalProperties": {
+        "$ref": "#/$defs/TimeframeTechnicals"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/Timeframe"
+      },
+      "title": "Timeframes",
+      "type": "object"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "pair",
+    "as_of",
+    "engine_version",
+    "config_fingerprint",
+    "timeframes"
+  ],
+  "title": "TechnicalSnapshot",
+  "type": "object"
+}

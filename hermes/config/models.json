@@ -1,0 +1,36 @@
+{
+  "_comment": "Gouvernance des modeles (FONCTIONNEMENT §45, PLAN §152-153). Un profil par role ; `defaults` fournit les valeurs communes. Le fallback sert a l'analyse, jamais a contourner une indisponibilite de donnees (PLAN §152). Les budgets sont des plafonds par invocation (`--max-budget-usd`).",
+  "defaults": {
+    "model": "sonnet",
+    "fallback_model": "haiku",
+    "effort": "medium",
+    "max_budget_usd": 1.0,
+    "timeout_seconds": 120.0,
+    "persist_session": false
+  },
+  "roles": {
+    "HERMES": {
+      "model": "opus",
+      "fallback_model": "sonnet",
+      "effort": "high",
+      "max_budget_usd": 3.0,
+      "timeout_seconds": 300.0,
+      "persist_session": true
+    },
+    "FUNDAMENTAL_AGENT": {
+      "timeout_seconds": 180.0
+    },
+    "TECHNICAL_AGENT": {
+      "timeout_seconds": 180.0
+    },
+    "PORTFOLIO_AGENT": {
+      "max_budget_usd": 0.5
+    },
+    "REVIEW_AGENT": {
+      "max_budget_usd": 0.5
+    },
+    "POST_TRADE_AGENT": {
+      "max_budget_usd": 0.5
+    }
+  }
+}

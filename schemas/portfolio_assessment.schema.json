@@ -1,0 +1,176 @@
+{
+  "$defs": {
+    "AnalystStatement": {
+      "additionalProperties": false,
+      "description": "Enonce type d'un rapport : sa nature est obligatoire (PLAN section 83).",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/StatementKind"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "text"
+      ],
+      "title": "AnalystStatement",
+      "type": "object"
+    },
+    "Pair": {
+      "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+      "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+      "title": "Pair",
+      "type": "string"
+    },
+    "StatementKind": {
+      "description": "Nature d'un enonce d'analyste (PLAN section 83).\n\nLa distinction est obligatoire : un fait se verifie, une inference se\ndiscute, une hypothese se teste. Les melanger est precisement ce qui\npermet a un LLM de faire passer une invention pour une donnee.",
+      "enum": [
+        "FACT",
+        "INFERENCE",
+        "HYPOTHESIS"
+      ],
+      "title": "StatementKind",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Sortie du Portfolio Agent (MASTER section 4.3).\n\nLes chiffres proviennent du Portfolio MCP — « ne raisonne pas sur des\npositions memorisees conversationnellement » (PLAN section 85).",
+  "properties": {
+    "agent": {
+      "minLength": 1,
+      "title": "Agent",
+      "type": "string"
+    },
+    "as_of": {
+      "format": "date-time",
+      "title": "As Of",
+      "type": "string"
+    },
+    "competing_opportunities": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Competing Opportunities",
+      "type": "array"
+    },
+    "concentration_notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Concentration Notes",
+      "type": "array"
+    },
+    "confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "currency_exposure": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "type": "string"
+          }
+        ]
+      },
+      "title": "Currency Exposure",
+      "type": "object"
+    },
+    "facts": {
+      "items": {
+        "$ref": "#/$defs/AnalystStatement"
+      },
+      "title": "Facts",
+      "type": "array"
+    },
+    "interpretations": {
+      "items": {
+        "$ref": "#/$defs/AnalystStatement"
+      },
+      "title": "Interpretations",
+      "type": "array"
+    },
+    "open_positions": {
+      "minimum": 0,
+      "title": "Open Positions",
+      "type": "integer"
+    },
+    "pair": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Pair"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "recommendation": {
+      "minLength": 1,
+      "title": "Recommendation",
+      "type": "string"
+    },
+    "report_id": {
+      "format": "uuid",
+      "title": "Report Id",
+      "type": "string"
+    },
+    "risks": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Risks",
+      "type": "array"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "sources": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "summary": {
+      "minLength": 1,
+      "title": "Summary",
+      "type": "string"
+    }
+  },
+  "required": [
+    "agent",
+    "as_of",
+    "summary",
+    "confidence",
+    "recommendation",
+    "open_positions"
+  ],
+  "title": "PortfolioAssessment",
+  "type": "object"
+}

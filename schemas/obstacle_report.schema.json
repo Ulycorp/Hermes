@@ -1,0 +1,570 @@
+{
+  "$defs": {
+    "Direction": {
+      "enum": [
+        "LONG",
+        "SHORT"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
+    "LevelOrigin": {
+      "description": "Provenance d'un niveau candidat (PLAN section 37).\n\nSources imposees : swing highs, swing lows, consolidations, breakout\norigins, reaction clusters.",
+      "enum": [
+        "SWING_HIGH",
+        "SWING_LOW",
+        "CONSOLIDATION_HIGH",
+        "CONSOLIDATION_LOW",
+        "BREAKOUT_ORIGIN",
+        "REACTION_HIGH",
+        "REACTION_LOW"
+      ],
+      "title": "LevelOrigin",
+      "type": "string"
+    },
+    "Obstacle": {
+      "additionalProperties": false,
+      "description": "Zone situee entre une entree et un objectif (PLAN section 42).",
+      "properties": {
+        "distance": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Distance"
+        },
+        "distance_atr": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Distance Atr"
+        },
+        "zone": {
+          "$ref": "#/$defs/Zone"
+        }
+      },
+      "required": [
+        "zone",
+        "distance"
+      ],
+      "title": "Obstacle",
+      "type": "object"
+    },
+    "Pair": {
+      "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+      "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+      "title": "Pair",
+      "type": "string"
+    },
+    "Price": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      ],
+      "description": "Prix strictement positif, serialise comme un decimal.\n\nLe type sous-jacent est `Decimal` et non `float` : sur le Forex une erreur\nd'arrondi au 5e chiffre change la distance au stop, donc la taille de\nposition (MASTER section 52).",
+      "title": "Price"
+    },
+    "Timeframe": {
+      "description": "Unites de temps. La strategie technique travaille sur W1/D1/H4/H1.",
+      "enum": [
+        "M1",
+        "M5",
+        "M15",
+        "M30",
+        "H1",
+        "H4",
+        "D1",
+        "W1"
+      ],
+      "title": "Timeframe",
+      "type": "string"
+    },
+    "Zone": {
+      "additionalProperties": false,
+      "description": "Zone de prix (MASTER section 12, PLAN section 36).",
+      "properties": {
+        "algorithm_version": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Algorithm Version",
+          "type": "string"
+        },
+        "broken_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Broken At"
+        },
+        "confirmed_at": {
+          "format": "date-time",
+          "title": "Confirmed At",
+          "type": "string"
+        },
+        "confluence": {
+          "items": {
+            "$ref": "#/$defs/ZoneConfluence"
+          },
+          "title": "Confluence",
+          "type": "array"
+        },
+        "first_seen_at": {
+          "format": "date-time",
+          "title": "First Seen At",
+          "type": "string"
+        },
+        "flipped_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Flipped At"
+        },
+        "last_reaction_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Reaction At"
+        },
+        "last_touch_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Touch At"
+        },
+        "level_count": {
+          "minimum": 1,
+          "title": "Level Count",
+          "type": "integer"
+        },
+        "lower_bound": {
+          "$ref": "#/$defs/Price"
+        },
+        "max_reaction_atr": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Reaction Atr"
+        },
+        "origins": {
+          "items": {
+            "$ref": "#/$defs/LevelOrigin"
+          },
+          "title": "Origins",
+          "type": "array"
+        },
+        "pair": {
+          "$ref": "#/$defs/Pair"
+        },
+        "reaction_count": {
+          "minimum": 0,
+          "title": "Reaction Count",
+          "type": "integer"
+        },
+        "role_flipped": {
+          "default": false,
+          "title": "Role Flipped",
+          "type": "boolean"
+        },
+        "score": {
+          "$ref": "#/$defs/ZoneScore"
+        },
+        "status": {
+          "$ref": "#/$defs/ZoneStatus"
+        },
+        "timeframe": {
+          "$ref": "#/$defs/Timeframe"
+        },
+        "touch_count": {
+          "minimum": 0,
+          "title": "Touch Count",
+          "type": "integer"
+        },
+        "type": {
+          "$ref": "#/$defs/ZoneType"
+        },
+        "upper_bound": {
+          "$ref": "#/$defs/Price"
+        },
+        "zone_id": {
+          "format": "uuid",
+          "title": "Zone Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "zone_id",
+        "pair",
+        "timeframe",
+        "type",
+        "lower_bound",
+        "upper_bound",
+        "status",
+        "score",
+        "touch_count",
+        "reaction_count",
+        "level_count",
+        "first_seen_at",
+        "confirmed_at",
+        "algorithm_version"
+      ],
+      "title": "Zone",
+      "type": "object"
+    },
+    "ZoneConfluence": {
+      "additionalProperties": false,
+      "description": "Relation de confluence avec une zone d'un autre timeframe (§41).\n\nLes zones ne sont pas fusionnees physiquement : la relation est\nenregistree, chaque timeframe garde ses propres zones.",
+      "properties": {
+        "overlap_ratio": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Overlap Ratio"
+        },
+        "timeframe": {
+          "$ref": "#/$defs/Timeframe"
+        },
+        "zone_id": {
+          "format": "uuid",
+          "title": "Zone Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "zone_id",
+        "timeframe",
+        "overlap_ratio"
+      ],
+      "title": "ZoneConfluence",
+      "type": "object"
+    },
+    "ZoneScore": {
+      "additionalProperties": false,
+      "description": "Score d'une zone et ses sous-scores (PLAN section 40).\n\nLes sous-scores sont conserves pour l'audit : on doit pouvoir expliquer\n*pourquoi* une zone vaut 91 et pas 60. Le score est volontairement\n**separe des regles de decision** : il informe, il ne decide pas.",
+      "properties": {
+        "confluence": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Confluence"
+        },
+        "reaction_amplitude": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Reaction Amplitude"
+        },
+        "recency": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Recency"
+        },
+        "role_flip": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Role Flip"
+        },
+        "timeframe_weight": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Timeframe Weight"
+        },
+        "total": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Total",
+          "type": "integer"
+        },
+        "touch_count": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Touch Count"
+        }
+      },
+      "required": [
+        "total",
+        "timeframe_weight",
+        "touch_count",
+        "reaction_amplitude",
+        "recency",
+        "confluence",
+        "role_flip"
+      ],
+      "title": "ZoneScore",
+      "type": "object"
+    },
+    "ZoneStatus": {
+      "description": "Cycle de vie d'une zone (PLAN section 36).\n\nCANDIDATE : detectee mais pas encore assez de reactions.\nACTIVE    : respectee, jamais cassee en cloture.\nBROKEN    : cassee en cloture, pas encore revalidee.\nFLIPPED   : cassee puis retestee avec succes dans le role oppose.\nEXPIRED   : plus aucune interaction depuis trop longtemps.",
+      "enum": [
+        "CANDIDATE",
+        "ACTIVE",
+        "BROKEN",
+        "FLIPPED",
+        "EXPIRED"
+      ],
+      "title": "ZoneStatus",
+      "type": "string"
+    },
+    "ZoneType": {
+      "description": "Role d'une zone par rapport au prix de reference du moment.\n\nLe type est **relatif au prix courant** : une zone situee au-dessus est\nune resistance, en dessous un support, et PIVOT lorsqu'elle contient le\nprix. Le changement de role dans le temps (ancienne resistance devenue\nsupport) est porte par `Zone.role_flipped` et le statut FLIPPED.",
+      "enum": [
+        "SUPPORT",
+        "RESISTANCE",
+        "PIVOT"
+      ],
+      "title": "ZoneType",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Reponse de `find_obstacles` (PLAN section 42).\n\nAlimente le Technical Agent et le Risk Engine. Ne contient **aucune\ndecision** : ni TRADE, ni WAIT, ni NO_TRADE. `suggested_target` est une\ngeometrie (le prix juste avant le premier obstacle), pas un ordre.",
+  "properties": {
+    "algorithm_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Algorithm Version",
+      "type": "string"
+    },
+    "atr": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Atr"
+    },
+    "direction": {
+      "$ref": "#/$defs/Direction"
+    },
+    "entry": {
+      "$ref": "#/$defs/Price"
+    },
+    "nearest": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Obstacle"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "obstacles": {
+      "items": {
+        "$ref": "#/$defs/Obstacle"
+      },
+      "title": "Obstacles",
+      "type": "array"
+    },
+    "original_rr": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Original Rr"
+    },
+    "pair": {
+      "$ref": "#/$defs/Pair"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "stop": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Price"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "strongest": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Obstacle"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "suggested_rr": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Suggested Rr"
+    },
+    "suggested_target": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Price"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "target": {
+      "$ref": "#/$defs/Price"
+    }
+  },
+  "required": [
+    "pair",
+    "direction",
+    "entry",
+    "target",
+    "algorithm_version"
+  ],
+  "title": "ObstacleReport",
+  "type": "object"
+}

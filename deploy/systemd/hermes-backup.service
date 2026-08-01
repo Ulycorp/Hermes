@@ -1,0 +1,30 @@
+[Unit]
+# Sauvegarde quotidienne chiffree (PLAN section 124).
+Description=hermes-forex : sauvegarde PostgreSQL chiffree
+Documentation=file:/opt/hermes-forex/docs/runbooks/vps-operations.md
+After=postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+User=hermes
+Group=hermes
+WorkingDirectory=/opt/hermes-forex
+Environment=BACKUP_DIR=/var/backups/hermes-forex
+Environment=BACKUP_RETENTION_DAYS=30
+Environment=BACKUP_PASSPHRASE_FILE=/etc/hermes-forex/backup.key
+Environment=HERMES_ENV_FILE=/opt/hermes-forex/.env
+ExecStart=/opt/hermes-forex/deploy/backup/backup.sh
+
+# Un dump peut etre long sur une base de plusieurs mois de bougies.
+TimeoutStartSec=1800
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/backups/hermes-forex
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=hermes-backup

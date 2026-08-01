@@ -1,0 +1,269 @@
+{
+  "$defs": {
+    "AnalystStatement": {
+      "additionalProperties": false,
+      "description": "Enonce type d'un rapport : sa nature est obligatoire (PLAN section 83).",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/StatementKind"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "text"
+      ],
+      "title": "AnalystStatement",
+      "type": "object"
+    },
+    "Direction": {
+      "enum": [
+        "LONG",
+        "SHORT"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
+    "Pair": {
+      "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+      "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+      "title": "Pair",
+      "type": "string"
+    },
+    "Price": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      ],
+      "description": "Prix strictement positif, serialise comme un decimal.\n\nLe type sous-jacent est `Decimal` et non `float` : sur le Forex une erreur\nd'arrondi au 5e chiffre change la distance au stop, donc la taille de\nposition (MASTER section 52).",
+      "title": "Price"
+    },
+    "StatementKind": {
+      "description": "Nature d'un enonce d'analyste (PLAN section 83).\n\nLa distinction est obligatoire : un fait se verifie, une inference se\ndiscute, une hypothese se teste. Les melanger est precisement ce qui\npermet a un LLM de faire passer une invention pour une donnee.",
+      "enum": [
+        "FACT",
+        "INFERENCE",
+        "HYPOTHESIS"
+      ],
+      "title": "StatementKind",
+      "type": "string"
+    },
+    "TechnicalVerdict": {
+      "description": "Sortie du Technical Agent (MASTER section 4.2).\n\n`TRADE_CANDIDATE` n'est pas une decision : c'est une recommandation\nd'analyste. La decision TRADE appartient a Hermes seul (invariant 1).",
+      "enum": [
+        "TRADE_CANDIDATE",
+        "WAIT",
+        "INVALID"
+      ],
+      "title": "TechnicalVerdict",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Sortie du Technical Agent (MASTER section 4.2).\n\nLes valeurs chiffrees proviennent du Technical MCP, jamais d'un calcul\ndu LLM (TECH : « il appelle le MCP technique », PLAN section 84).",
+  "properties": {
+    "agent": {
+      "minLength": 1,
+      "title": "Agent",
+      "type": "string"
+    },
+    "as_of": {
+      "format": "date-time",
+      "title": "As Of",
+      "type": "string"
+    },
+    "confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "direction": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Direction"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "entry": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Price"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "facts": {
+      "items": {
+        "$ref": "#/$defs/AnalystStatement"
+      },
+      "title": "Facts",
+      "type": "array"
+    },
+    "gates_checked": {
+      "additionalProperties": {
+        "type": "boolean"
+      },
+      "title": "Gates Checked",
+      "type": "object"
+    },
+    "interpretations": {
+      "items": {
+        "$ref": "#/$defs/AnalystStatement"
+      },
+      "title": "Interpretations",
+      "type": "array"
+    },
+    "pair": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Pair"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "recommendation": {
+      "minLength": 1,
+      "title": "Recommendation",
+      "type": "string"
+    },
+    "report_id": {
+      "format": "uuid",
+      "title": "Report Id",
+      "type": "string"
+    },
+    "risks": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Risks",
+      "type": "array"
+    },
+    "rr": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rr"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "score": {
+      "anyOf": [
+        {
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Score"
+    },
+    "setup_type": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Setup Type"
+    },
+    "sources": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "stop": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Price"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "summary": {
+      "minLength": 1,
+      "title": "Summary",
+      "type": "string"
+    },
+    "target": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Price"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "verdict": {
+      "$ref": "#/$defs/TechnicalVerdict"
+    }
+  },
+  "required": [
+    "agent",
+    "as_of",
+    "summary",
+    "confidence",
+    "recommendation",
+    "verdict"
+  ],
+  "title": "TechnicalAnalysis",
+  "type": "object"
+}

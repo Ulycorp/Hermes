@@ -1,0 +1,183 @@
+{
+  "$defs": {
+    "AnalystStatement": {
+      "additionalProperties": false,
+      "description": "Enonce type d'un rapport : sa nature est obligatoire (PLAN section 83).",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/StatementKind"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "text"
+      ],
+      "title": "AnalystStatement",
+      "type": "object"
+    },
+    "FundamentalBias": {
+      "description": "Biais directionnel d'une these fondamentale (MASTER section 4.1).",
+      "enum": [
+        "BULLISH",
+        "BEARISH",
+        "NEUTRAL"
+      ],
+      "title": "FundamentalBias",
+      "type": "string"
+    },
+    "Pair": {
+      "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+      "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+      "title": "Pair",
+      "type": "string"
+    },
+    "StatementKind": {
+      "description": "Nature d'un enonce d'analyste (PLAN section 83).\n\nLa distinction est obligatoire : un fait se verifie, une inference se\ndiscute, une hypothese se teste. Les melanger est precisement ce qui\npermet a un LLM de faire passer une invention pour une donnee.",
+      "enum": [
+        "FACT",
+        "INFERENCE",
+        "HYPOTHESIS"
+      ],
+      "title": "StatementKind",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Sortie du Fundamental Agent (MASTER section 4.1).",
+  "properties": {
+    "agent": {
+      "minLength": 1,
+      "title": "Agent",
+      "type": "string"
+    },
+    "as_of": {
+      "format": "date-time",
+      "title": "As Of",
+      "type": "string"
+    },
+    "bias": {
+      "$ref": "#/$defs/FundamentalBias"
+    },
+    "confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "drivers": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Drivers",
+      "type": "array"
+    },
+    "facts": {
+      "items": {
+        "$ref": "#/$defs/AnalystStatement"
+      },
+      "title": "Facts",
+      "type": "array"
+    },
+    "interpretations": {
+      "items": {
+        "$ref": "#/$defs/AnalystStatement"
+      },
+      "title": "Interpretations",
+      "type": "array"
+    },
+    "invalidation_conditions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Invalidation Conditions",
+      "type": "array"
+    },
+    "next_refresh_triggers": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Next Refresh Triggers",
+      "type": "array"
+    },
+    "pair": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Pair"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "recommendation": {
+      "minLength": 1,
+      "title": "Recommendation",
+      "type": "string"
+    },
+    "report_id": {
+      "format": "uuid",
+      "title": "Report Id",
+      "type": "string"
+    },
+    "risks": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Risks",
+      "type": "array"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "score": {
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Score",
+      "type": "integer"
+    },
+    "sources": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "summary": {
+      "minLength": 1,
+      "title": "Summary",
+      "type": "string"
+    }
+  },
+  "required": [
+    "agent",
+    "as_of",
+    "summary",
+    "confidence",
+    "recommendation",
+    "bias",
+    "score"
+  ],
+  "title": "FundamentalAnalysis",
+  "type": "object"
+}

@@ -1,0 +1,187 @@
+{
+  "$defs": {
+    "CloseReason": {
+      "description": "Origine d'une cloture de position (FONCTIONNEMENT section 27).",
+      "enum": [
+        "STOP_HIT",
+        "TARGET_HIT",
+        "STRATEGY_CLOSE",
+        "RISK_EVENT",
+        "BROKER"
+      ],
+      "title": "CloseReason",
+      "type": "string"
+    },
+    "Direction": {
+      "enum": [
+        "LONG",
+        "SHORT"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
+    "Money": {
+      "additionalProperties": false,
+      "description": "Montant monetaire. Le montant peut etre negatif (PnL realise).",
+      "properties": {
+        "amount": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Amount"
+        },
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        }
+      },
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "title": "Money",
+      "type": "object"
+    },
+    "Pair": {
+      "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+      "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+      "title": "Pair",
+      "type": "string"
+    },
+    "Price": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      ],
+      "description": "Prix strictement positif, serialise comme un decimal.\n\nLe type sous-jacent est `Decimal` et non `float` : sur le Forex une erreur\nd'arrondi au 5e chiffre change la distance au stop, donc la taille de\nposition (MASTER section 52).",
+      "title": "Price"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Position telle que le broker la declare (verite de reference).",
+  "properties": {
+    "broker_position_id": {
+      "minLength": 1,
+      "title": "Broker Position Id",
+      "type": "string"
+    },
+    "client_order_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Client Order Id"
+    },
+    "close_reason": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CloseReason"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "closed_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Closed At"
+    },
+    "direction": {
+      "$ref": "#/$defs/Direction"
+    },
+    "entry_price": {
+      "$ref": "#/$defs/Price"
+    },
+    "opened_at": {
+      "format": "date-time",
+      "title": "Opened At",
+      "type": "string"
+    },
+    "pair": {
+      "$ref": "#/$defs/Pair"
+    },
+    "quantity": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      ],
+      "title": "Quantity"
+    },
+    "realized_pnl": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Money"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "stop": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Price"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "target": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Price"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "broker_position_id",
+    "pair",
+    "direction",
+    "quantity",
+    "entry_price",
+    "opened_at"
+  ],
+  "title": "BrokerPosition",
+  "type": "object"
+}

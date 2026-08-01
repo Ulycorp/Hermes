@@ -1,0 +1,66 @@
+# Garde-fous locaux avant commit (PLAN section 13).
+# Installation : `make setup` (ou `pre-commit install`).
+
+default_language_version:
+  python: python3.12
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=512"]
+      # Filet de securite : aucun secret ne doit entrer dans le depot
+      # (MASTER section 23).
+      - id: detect-private-key
+      - id: check-case-conflict
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.4
+    hooks:
+      - id: ruff
+        args: ["--fix"]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy
+        entry: python -m mypy domain infrastructure apps engines gateways mcp agents scripts
+        language: system
+        pass_filenames: false
+        types: [python]
+
+      - id: schemas-check
+        name: contrats JSON synchronises
+        entry: python scripts/export_schemas.py --check
+        language: system
+        pass_filenames: false
+        files: ^(domain/|scripts/export_schemas\.py|schemas/)
+
+      - id: source-documents-check
+        name: documents metier conformes a l'inventaire
+        entry: python scripts/check_source_documents.py
+        language: system
+        pass_filenames: false
+        files: ^(docs/strategie/|docs/implementation/HERMES_|docs/architecture/source-documents\.md)
+
+      - id: mcp-catalogue-check
+        name: catalogue et permissions MCP synchronises
+        entry: python scripts/export_mcp_catalogue.py --check
+        language: system
+        pass_filenames: false
+        files: ^(mcp/|domain/|scripts/export_mcp_catalogue\.py|schemas/mcp-tools\.json)
+
+      - id: hermes-config-check
+        name: configurations MCP par role synchronisees
+        entry: python scripts/export_hermes_config.py --check
+        language: system
+        pass_filenames: false
+        files: ^(mcp/|hermes/config/mcp/|scripts/export_hermes_config\.py)

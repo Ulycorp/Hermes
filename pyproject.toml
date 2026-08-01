@@ -1,0 +1,141 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hermes-forex"
+version = "0.1.0"
+description = "Systeme de trading Forex autonome orchestre par Hermes (compte demo uniquement)"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "Proprietary" }
+
+# Stack de reference : PLAN_IMPLEMENTATION_DETAILLE section 2.
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "alembic>=1.14",
+    "asyncpg>=0.30",
+    "structlog>=24.4",
+    "prometheus-client>=0.21",
+    "httpx>=0.28",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=6.0",
+    "hypothesis>=6.119",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "pre-commit>=4.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = [
+    "apps*",
+    "agents*",
+    "domain*",
+    "engines*",
+    "gateways*",
+    "infrastructure*",
+    "mcp*",
+]
+exclude = ["tests*", "docs*", "db*", "deploy*", "scripts*", "hermes*", "schemas*"]
+
+# --------------------------------------------------------------------------
+# Ruff : lint + format
+# --------------------------------------------------------------------------
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["db/migrations/versions"]
+
+[tool.ruff.lint]
+select = [
+    "E",     # pycodestyle
+    "F",     # pyflakes
+    "W",     # warnings
+    "I",     # isort
+    "N",     # pep8-naming
+    "UP",    # pyupgrade
+    "B",     # bugbear
+    "BLE",   # except nu interdit sauf justification (MASTER section 52)
+    "C4",    # comprehensions
+    "SIM",   # simplify
+    "S",     # bandit (secrets, securite)
+    "DTZ",   # datetimes naifs interdits (convention UTC, PLAN section 4)
+    "ASYNC", # pieges asyncio
+    "G",     # logging format
+    "LOG",   # logging
+    "PT",    # pytest
+    "PTH",   # pathlib
+    "T20",   # pas de print en production
+    "ERA",   # code commente
+    "ANN",   # annotations obligatoires (MASTER section 52 : typage)
+    "RUF",
+]
+ignore = [
+    "ANN401", # Any explicite autorise sur les payloads generiques
+    "B008",   # Depends() en valeur par defaut : idiome FastAPI
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "ANN", "PLR2004"]
+# Les exceptions broker et execution portent des noms metier
+# (`BrokerUnavailable`, `OrderRejected`...) : plus lisibles dans les
+# logs et les refus que des `...Error` generiques.
+"infrastructure/broker/errors.py" = ["N818"]
+"infrastructure/execution/repository.py" = ["N818"]
+"infrastructure/hermes/repository.py" = ["N818"]
+"infrastructure/macro_data/provider.py" = ["N818"]
+"infrastructure/post_trade/repository.py" = ["N818"]
+"mcp/broker/write.py" = ["N818"]
+"scripts/**" = ["T20"]
+"db/migrations/env.py" = ["ANN", "ERA"]
+
+[tool.ruff.lint.isort]
+known-first-party = [
+    "agents",
+    "apps",
+    "domain",
+    "engines",
+    "gateways",
+    "infrastructure",
+    "mcp",
+]
+
+# --------------------------------------------------------------------------
+# Mypy : typage strict (MASTER section 52)
+# --------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+exclude = ["db/migrations/versions/"]
+
+[[tool.mypy.overrides]]
+module = ["alembic.*"]
+ignore_missing_imports = true
+
+# --------------------------------------------------------------------------
+# Pytest
+# --------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+addopts = "--strict-markers -q"
+markers = [
+    "integration: necessite une base PostgreSQL accessible (HERMES_TEST_DATABASE_URL)",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["domain", "infrastructure", "apps"]

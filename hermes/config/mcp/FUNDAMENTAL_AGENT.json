@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "macro-data": {
+      "args": [
+        "scripts/serve_mcp.py",
+        "--server",
+        "macro-data",
+        "--role",
+        "FUNDAMENTAL_AGENT"
+      ],
+      "command": "python"
+    },
+    "market-data": {
+      "args": [
+        "scripts/serve_mcp.py",
+        "--server",
+        "market-data",
+        "--role",
+        "FUNDAMENTAL_AGENT"
+      ],
+      "command": "python"
+    }
+  }
+}

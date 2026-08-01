@@ -1,0 +1,156 @@
+{
+  "$defs": {
+    "DiscrepancyKind": {
+      "description": "Ecarts detectes a la reconciliation (PLAN section 65).",
+      "enum": [
+        "MISSING_LOCAL",
+        "MISSING_BROKER",
+        "QUANTITY_MISMATCH",
+        "STOP_MISMATCH",
+        "TARGET_MISMATCH"
+      ],
+      "title": "DiscrepancyKind",
+      "type": "string"
+    },
+    "Pair": {
+      "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+      "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+      "title": "Pair",
+      "type": "string"
+    },
+    "PositionDiscrepancy": {
+      "additionalProperties": false,
+      "description": "Ecart local/broker constate a la reconciliation (PLAN section 65).",
+      "properties": {
+        "broker_position_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Broker Position Id"
+        },
+        "broker_value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Broker Value"
+        },
+        "detail": {
+          "minLength": 1,
+          "title": "Detail",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/DiscrepancyKind"
+        },
+        "local_value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Local Value"
+        },
+        "pair": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pair"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "position_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Position Id"
+        }
+      },
+      "required": [
+        "kind",
+        "detail"
+      ],
+      "title": "PositionDiscrepancy",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Bilan d'une reconciliation.\n\nToute incoherence est critique par defaut : « position not reconciled »\nfigure parmi les conditions d'echec immediat (PLAN section 136) et\n« unknown exposure » parmi les declencheurs du kill switch (MASTER\nsection 24).",
+  "properties": {
+    "broker_open_positions": {
+      "minimum": 0,
+      "title": "Broker Open Positions",
+      "type": "integer"
+    },
+    "broker_reachable": {
+      "default": true,
+      "title": "Broker Reachable",
+      "type": "boolean"
+    },
+    "checked_at": {
+      "format": "date-time",
+      "title": "Checked At",
+      "type": "string"
+    },
+    "discrepancies": {
+      "items": {
+        "$ref": "#/$defs/PositionDiscrepancy"
+      },
+      "title": "Discrepancies",
+      "type": "array"
+    },
+    "gateway_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Gateway Version",
+      "type": "string"
+    },
+    "kill_switch_engaged": {
+      "default": false,
+      "title": "Kill Switch Engaged",
+      "type": "boolean"
+    },
+    "local_open_positions": {
+      "minimum": 0,
+      "title": "Local Open Positions",
+      "type": "integer"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "local_open_positions",
+    "broker_open_positions",
+    "gateway_version"
+  ],
+  "title": "ReconciliationReport",
+  "type": "object"
+}

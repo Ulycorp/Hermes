@@ -1,0 +1,267 @@
+{
+  "$defs": {
+    "Direction": {
+      "enum": [
+        "LONG",
+        "SHORT"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
+    "Pair": {
+      "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+      "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+      "title": "Pair",
+      "type": "string"
+    },
+    "Price": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        }
+      ],
+      "description": "Prix strictement positif, serialise comme un decimal.\n\nLe type sous-jacent est `Decimal` et non `float` : sur le Forex une erreur\nd'arrondi au 5e chiffre change la distance au stop, donc la taille de\nposition (MASTER section 52).",
+      "title": "Price"
+    },
+    "StrategyVersionSet": {
+      "additionalProperties": false,
+      "description": "Triplet de versions de strategie utilise par une analyse ou un trade.\n\nMASTER section 20 : chaque trade doit enregistrer les versions utilisees,\nafin de pouvoir repondre plusieurs mois plus tard a la question\n\"quelles regles s'appliquaient a ce trade ?\".",
+      "properties": {
+        "fundamental": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Fundamental",
+          "type": "string"
+        },
+        "risk": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Risk",
+          "type": "string"
+        },
+        "technical": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Technical",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fundamental",
+        "technical",
+        "risk"
+      ],
+      "title": "StrategyVersionSet",
+      "type": "object"
+    },
+    "VolatilityState": {
+      "description": "Etat de volatilite par percentile d'ATR (PLAN section 30).",
+      "enum": [
+        "LOW",
+        "NORMAL",
+        "HIGH",
+        "EXTREME"
+      ],
+      "title": "VolatilityState",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Proposition de trade soumise par Hermes (sheet section 50).\n\nVolontairement **sans taille, sans levier, sans pourcentage de risque** :\nle Risk Engine decide seul du niveau (0,5 / 0,75 / 1 %) et de la taille.\nLa geometrie (stop/target du bon cote) n'est pas validee ici : le moteur\nla rejette avec un motif audite, plutot qu'une erreur de schema muette.",
+  "properties": {
+    "correlation_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Correlation Id"
+    },
+    "data_as_of": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Data As Of"
+    },
+    "decision_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Decision Id"
+    },
+    "direction": {
+      "$ref": "#/$defs/Direction"
+    },
+    "entry": {
+      "$ref": "#/$defs/Price"
+    },
+    "expires_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expires At"
+    },
+    "fundamental_score": {
+      "anyOf": [
+        {
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Fundamental Score"
+    },
+    "imminent_high_impact_event": {
+      "default": false,
+      "title": "Imminent High Impact Event",
+      "type": "boolean"
+    },
+    "market_snapshot_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Market Snapshot Id"
+    },
+    "pair": {
+      "$ref": "#/$defs/Pair"
+    },
+    "proposal_id": {
+      "format": "uuid",
+      "title": "Proposal Id",
+      "type": "string"
+    },
+    "quality_score": {
+      "anyOf": [
+        {
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Quality Score"
+    },
+    "rr": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rr"
+    },
+    "spread": {
+      "anyOf": [
+        {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "ge": 0
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Spread"
+    },
+    "stop": {
+      "$ref": "#/$defs/Price"
+    },
+    "strategy_versions": {
+      "$ref": "#/$defs/StrategyVersionSet"
+    },
+    "target": {
+      "$ref": "#/$defs/Price"
+    },
+    "technical_score": {
+      "anyOf": [
+        {
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Technical Score"
+    },
+    "volatility_state": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/VolatilityState"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "pair",
+    "direction",
+    "entry",
+    "stop",
+    "target",
+    "strategy_versions"
+  ],
+  "title": "TradeProposal",
+  "type": "object"
+}
