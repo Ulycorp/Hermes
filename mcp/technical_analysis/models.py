@@ -5,11 +5,13 @@ absent doit toujours s'expliquer (warmup insuffisant, aucune bougie), jamais
 laisser deviner (PLAN section 151).
 """
 
+from datetime import date
 from typing import Self
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from domain.enums import Direction, Timeframe
+from domain.enums import Direction, IntradaySetupType, Timeframe
 from domain.models import (
     BollingerBands,
     ConfirmationAssessment,
@@ -17,6 +19,7 @@ from domain.models import (
     EmaSet,
     FiniteDecimal,
     IndicatorValue,
+    IntradaySetupCandidate,
     ObstacleReport,
     Pair,
     PatternMatch,
@@ -27,6 +30,9 @@ from domain.models import (
     UtcDatetime,
     VolatilityAssessment,
 )
+from mcp.common.models import ScheduledEventInput
+
+_FROZEN = ConfigDict(extra="forbid", frozen=True)
 
 
 class TimeframeQuery(BaseModel):
@@ -139,6 +145,130 @@ class SetupMetricsQuery(BaseModel):
                 f"geometrie incoherente pour un {self.direction.value} : "
                 f"entry={entry}, stop={stop}, target={target}"
             )
+            raise ValueError(msg)
+        return self
+
+
+# ---------------------------------------------------------------------------
+# Carte intraday et setups du jour (plan section 15.7)
+#
+# `trading_day_id` est un argument **obligatoire** de tout outil qui produit
+# une entite rattachee a la journee (`SessionRange`). L'identite de la journee
+# appartient a la base, qui l'a creee au reset de 23h00 : la deriver ici d'une
+# date produirait un identifiant qui ne designe aucune ligne, et rattacherait
+# silencieusement un range asiatique a une journee inexistante. L'appelant a
+# lu la routine avant d'analyser ; il porte donc cet identifiant.
+# ---------------------------------------------------------------------------
+
+
+class IntradayQuery(BaseModel):
+    """Socle des outils intraday rattaches a une journee de trading."""
+
+    model_config = _FROZEN
+
+    pair: Pair
+    trading_day_id: UUID
+    #: Serie fine de la journee : range asiatique, extremes, VWAP, zones.
+    timeframe: Timeframe = Timeframe.M15
+    as_of: UtcDatetime | None = None
+    count: int = Field(default=500, ge=50, le=2000)
+
+
+class SessionVwapQuery(BaseModel):
+    """Arguments du VWAP de session.
+
+    Aucun `trading_day_id` : `SessionVwap` decrit une mesure, pas une entite
+    persistee. Exiger l'identifiant de la journee pour lire un niveau
+    reviendrait a rendre l'outil indisponible avant l'ouverture de la journee.
+    """
+
+    model_config = _FROZEN
+
+    pair: Pair
+    timeframe: Timeframe = Timeframe.M15
+    as_of: UtcDatetime | None = None
+    count: int = Field(default=500, ge=50, le=2000)
+
+
+class PostNewsLevelsQuery(BaseModel):
+    """Arguments des niveaux laisses par une publication (section 10.6)."""
+
+    model_config = _FROZEN
+
+    pair: Pair
+    event_id: str = Field(min_length=1)
+    #: Horaire reel de la publication, borne de l'impulsion.
+    event_at: UtcDatetime
+    timeframe: Timeframe = Timeframe.M15
+    as_of: UtcDatetime | None = None
+    count: int = Field(default=500, ge=50, le=2000)
+
+
+class IntradaySetupQuery(IntradayQuery):
+    """Arguments d'`evaluate_intraday_setup`.
+
+    Les elements que le serveur ne peut pas observer sont des arguments
+    optionnels, jamais des valeurs supposees : sans `events`, la fenetre de
+    silence n'est pas verifiable et le resultat le dit ; sans `spread`, la
+    condition de spread n'est pas verifiee et le candidat le porte.
+
+    `target` est fourni par l'appelant parce que le choix de la cible depend de
+    l'obstacle et du temps restant avant le flat, deux arbitrages qui
+    n'appartiennent pas a un detecteur de geometrie.
+    """
+
+    setup_type: IntradaySetupType
+    #: Obligatoire pour le pullback sur niveau, qui ne deduit pas son sens.
+    direction: Direction | None = None
+    #: Sens du driver du jour. Absent, l'alignement n'est pas verifie ;
+    #: oppose, le setup est annule.
+    driver_direction: Direction | None = None
+    spread: FiniteDecimal | None = Field(default=None, ge=0)
+    max_spread: FiniteDecimal | None = Field(default=None, ge=0)
+    target: Price | None = None
+    events: tuple[ScheduledEventInput, ...] = ()
+
+    @model_validator(mode="after")
+    def _check_direction(self) -> Self:
+        needs_direction = self.setup_type is IntradaySetupType.INTRADAY_LEVEL_PULLBACK
+        if needs_direction and self.direction is None:
+            msg = (
+                f"{self.setup_type.value} exige une direction : ce setup ne deduit "
+                "pas son sens du marche, il verifie un appui dans un sens donne"
+            )
+            raise ValueError(msg)
+        return self
+
+
+class IntradaySetupEvaluation(BaseModel):
+    """Resultat d'un detecteur de setup intraday (sections 9.7 a 9.10).
+
+    `candidate` a `None` n'est pas une erreur : « aucune geometrie a cet
+    instant » est la reponse la plus frequente et la plus saine. Elle est
+    toujours accompagnee d'un `reason`, pour qu'un detecteur muet se distingue
+    d'un detecteur qui a manque de donnees.
+
+    Un candidat n'est ni une decision ni une proposition de trade : il ne porte
+    pas de taille, le R/R qu'il expose est informatif, et le Risk Engine
+    recalcule le sien avant tout verdict.
+    """
+
+    model_config = _FROZEN
+
+    pair: Pair
+    setup_type: IntradaySetupType
+    as_of: UtcDatetime
+    trading_date: date
+    candidate: IntradaySetupCandidate | None = None
+    #: Motif d'absence de candidat ; obligatoire quand `candidate` est absent.
+    reason: str | None = None
+    #: Conditions que l'outil n'a pas pu faire verifier, faute d'entree.
+    warnings: tuple[str, ...] = ()
+
+    @model_validator(mode="after")
+    def _check_reason(self) -> Self:
+        if self.candidate is None and not self.reason:
+            msg = "absence de candidat sans motif : refuse"
             raise ValueError(msg)
         return self
 

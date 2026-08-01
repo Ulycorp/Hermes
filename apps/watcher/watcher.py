@@ -21,6 +21,12 @@ Trois proprietes voulues :
 - **la sante des dependances est elle-meme surveillee** : broker injoignable
   et donnees perimees produisent des evenements (`BROKER_DISCONNECTED`,
   `DATA_FEED_FAILURE`), que la politique de routage traitera.
+
+Le reveil est **cible** (plan section 13.5) : l'evenement porte la paire, le
+setup, les champs qui ont bouge et l'identifiant du marche observe. Un tick
+brut ne remonte jamais — c'est ce qui rend supportable le fait que tous les
+evenements de niveau soient routes en `WAKE_HERMES` : ils n'existent que
+lorsqu'une `WatchCondition` les attendait.
 """
 
 import asyncio
@@ -44,9 +50,16 @@ from mcp.common.ports import BrokerReadPort, CandleReadPort
 
 _logger = get_logger("watcher")
 
-#: Timeframes charges a chaque tour. Le Watcher ne recalcule jamais une carte
-#: de zones : les bornes surveillees vivent dans le `condition_payload`.
+#: Timeframes porteurs d'un evenement de cloture. Le Watcher ne recalcule
+#: jamais une carte de zones : les bornes surveillees vivent dans le
+#: `condition_payload`.
 WATCHED_TIMEFRAMES: tuple[Timeframe, ...] = (Timeframe.H1, Timeframe.H4, Timeframe.D1)
+
+#: Timeframes charges en plus pour les conditions intraday (plan section 13.2).
+#: Ils sont separes de `WATCHED_TIMEFRAMES` parce qu'aucun evenement de
+#: cloture ne leur correspond au catalogue : M15 sert l'execution (section
+#: 8.3), il ne reveille personne en cloturant.
+INTRADAY_TIMEFRAMES: tuple[Timeframe, ...] = (Timeframe.M15,)
 
 #: Au-dela, la derniere bougie est jugee perimee (PLAN section 157).
 DEFAULT_STALENESS_MINUTES = 180
@@ -61,8 +74,16 @@ class WatcherConfig(BaseModel):
     candles_per_timeframe: int = Field(default=250, ge=50, le=2000)
     staleness_minutes: int = Field(default=DEFAULT_STALENESS_MINUTES, ge=1)
     timeframes: tuple[Timeframe, ...] = WATCHED_TIMEFRAMES
+    intraday_timeframes: tuple[Timeframe, ...] = INTRADAY_TIMEFRAMES
     #: Surveille la sante du broker a chaque tour.
     check_broker_health: bool = True
+
+    @property
+    def loaded_timeframes(self) -> tuple[Timeframe, ...]:
+        """Tout ce que l'instantane doit contenir, sans doublon."""
+        seen: dict[Timeframe, None] = dict.fromkeys(self.timeframes)
+        seen.update(dict.fromkeys(self.intraday_timeframes))
+        return tuple(seen)
 
 
 class CycleReport(BaseModel):
@@ -108,7 +129,7 @@ class CandleSnapshotSource:
         last_closed: dict[Timeframe, Candle] = {}
         atr_percentile: Decimal | None = None
 
-        for timeframe in self._config.timeframes:
+        for timeframe in self._config.loaded_timeframes:
             candles = await self._candles.fetch_latest(
                 pair, timeframe, as_of=as_of, limit=self._config.candles_per_timeframe
             )
@@ -208,7 +229,7 @@ class Watcher:
                 continue
 
             triggered += 1
-            if await self._emit(outcome, condition=condition):
+            if await self._emit(outcome, condition=condition, snapshot=snapshot):
                 published += 1
             else:
                 duplicates += 1
@@ -251,7 +272,15 @@ class Watcher:
 
     # ------------------------------------------------------------------ interne
 
-    async def _emit(self, trigger: TriggerResult, *, condition: WatchCondition) -> bool:
+    async def _emit(
+        self, trigger: TriggerResult, *, condition: WatchCondition, snapshot: PairSnapshot
+    ) -> bool:
+        """Publie le fait detecte sous forme de reveil cible (section 13.5).
+
+        Cinq elements et pas un tick : l'evenement, la paire, le setup, les
+        champs qui ont change, l'identifiant du marche observe. Hermes doit
+        pouvoir rejouer la detection sans redemander le marche entier.
+        """
         envelope = EventEnvelope(
             type=trigger.event_type,
             severity=trigger.severity,
@@ -264,6 +293,8 @@ class Watcher:
                 "reason": trigger.reason,
                 "condition_type": condition.type.value,
                 "setup_id": str(condition.setup_id) if condition.setup_id else None,
+                "changed_fields": list(trigger.changed_fields),
+                "market_snapshot_id": snapshot.snapshot_id,
                 **trigger.payload,
             },
         )
@@ -320,6 +351,7 @@ class Watcher:
 
 
 __all__ = [
+    "INTRADAY_TIMEFRAMES",
     "WATCHED_TIMEFRAMES",
     "CandleSnapshotSource",
     "CycleReport",

@@ -7,7 +7,17 @@ technique ne raisonne pas, il produit des donnees fiables pour l'analyse
 
 `TechnicalSnapshot` fait partie des interfaces critiques a stabiliser tot
 (PLAN section 139).
+
+La couche intraday du plan d'enrichissement (etape 8) s'ajoute ici sans rien
+remplacer : Dow, zones, EMA, ATR, RSI, Bollinger, chandeliers et confirmation
+restent les piliers (section 8.1). Les nouveaux contrats — Quality Score
+decorrele, regime de range, distance au stop en ATR(H1), pression temporelle
+— sont des mesures ; l'arbitrage appartient toujours a Hermes et le veto au
+Risk Engine.
 """
+
+from datetime import date
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -17,6 +27,7 @@ from domain.enums import (
     DowRegime,
     EmaAlignment,
     MomentumDirection,
+    NoTradeReason,
     PatternDirection,
     SwingKind,
     Timeframe,
@@ -27,6 +38,7 @@ from domain.models.common import (
     FiniteDecimal,
     Pair,
     Price,
+    Score,
     SemVer,
     UtcDatetime,
 )
@@ -204,6 +216,128 @@ class PriceExtension(BaseModel):
     ratio: FiniteDecimal
 
 
+#: Verdict du regime de range (plan section 8.6). `UNKNOWN` n'est pas un
+#: `TRADABLE` prudent : il dit que la compression n'a pas pu etre mesuree.
+RangeRegimeVerdict = Literal["TRADABLE", "RANGE_BLOCKED", "UNKNOWN"]
+
+#: Verdict du filtre de distance au stop (plan section 8.5).
+StopDistanceStatus = Literal["ACCEPTABLE", "WAIT"]
+
+#: Les quatre composantes disjointes du Quality Score (plan section 8.9).
+QualityComponentName = Literal["TREND", "LOCATION", "TIMING", "CONTEXT"]
+
+
+class QualityComponentScore(BaseModel):
+    """Une composante du Quality Score et son detail (plan section 8.9).
+
+    Les sous-scores sont conserves pour l'audit, comme ceux du Zone Engine :
+    il faut pouvoir expliquer pourquoi une configuration vaut 72 et pas 45.
+    Dans `items`, `None` signale une information **absente** : elle n'a
+    rapporte aucun point et n'a surtout pas ete remplacee par une valeur
+    plausible.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    name: QualityComponentName
+    points: FiniteDecimal = Field(ge=0)
+    max_points: FiniteDecimal = Field(gt=0)
+    #: points / max_points, conserve non arrondi.
+    ratio: UnitRatio = Field(ge=0, le=1)
+    items: dict[str, UnitRatio | None]
+
+
+class QualityScore(BaseModel):
+    """Score de qualite decorrele, 0-100 (plan section 8.9).
+
+    Quatre composantes de poids fixes — Tendance 25, Localisation 25,
+    Timing 20, Contexte 30 — dont les informations sont **disjointes** :
+    « chaque information ne doit etre comptee qu'une seule fois ».
+
+    Le score n'autorise rien. « Un hard gate ne peut jamais etre compense par
+    un score de qualite eleve » (TECH-042) : ce modele n'expose donc
+    volontairement ni seuil, ni propriete `is_tradable`, ni verdict. Il
+    informe Hermes, qui decide, sous veto du Risk Engine.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    total: Score
+    trend: QualityComponentScore
+    location: QualityComponentScore
+    timing: QualityComponentScore
+    context: QualityComponentScore
+    #: Informations absentes au moment du calcul, nommees. Un score bas par
+    #: manque de donnees ne doit pas se lire comme un score bas par mauvaise
+    #: configuration : la distinction reste visible a l'audit.
+    missing_inputs: tuple[str, ...] = ()
+    algorithm_version: SemVer
+
+
+class RangeRegimeAssessment(BaseModel):
+    """Hard gate du regime de range (plan section 8.6).
+
+    « Dow neutre + Bollinger Band Width faible -> NO_TRADE. » Les deux
+    conditions sont conjointes : un Dow directionnel leve le gate a lui seul,
+    meme lorsque la compression n'a pas pu etre mesuree.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    verdict: RangeRegimeVerdict
+    dow_regime: DowRegime
+    #: RANGE et UNKNOWN sont tous deux « non directionnels » : un Dow
+    #: indeterminable ne vaut pas une tendance.
+    dow_is_neutral: bool
+    band_width_percentile: UnitRatio | None = None
+    threshold_percentile: UnitRatio
+    #: Seul champ a lire pour agir. `UNKNOWN` ne l'ouvre pas : Dow est deja
+    #: neutre et l'absence de mesure ne prouve pas l'absence de range.
+    allows_new_entries: bool
+    reasons: tuple[NoTradeReason, ...] = ()
+    warnings: tuple[str, ...] = ()
+    algorithm_version: SemVer
+
+
+class StopDistanceVerdict(BaseModel):
+    """Filtre de distance au stop, exprime en ATR(H1) (plan section 8.5).
+
+    Le seuil vit dans la configuration et doit etre teste en sensibilite ; il
+    reste borne a la fourchette du document (2,5 a 3 ATR H1).
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    verdict: StopDistanceStatus
+    #: |entree - stop|, en unites de cotation.
+    distance: FiniteDecimal = Field(ge=0)
+    atr_h1: FiniteDecimal = Field(gt=0)
+    #: distance / ATR(H1).
+    atr_multiple: FiniteDecimal = Field(ge=0)
+    threshold_atr: FiniteDecimal = Field(gt=0)
+    reasons: tuple[NoTradeReason, ...] = ()
+    algorithm_version: SemVer
+
+
+class TimePressure(BaseModel):
+    """Temps restant avant les jalons de fin de journee (plan section 8.4).
+
+    Toujours calcule par le calendrier de trading, jamais par une conversion
+    horaire locale. Les compteurs sont bornes a zero ; les deux drapeaux
+    levent l'ambiguite entre « zero seconde restante » et « jalon deja
+    franchi », que le seul entier ne distingue pas.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    at: UtcDatetime
+    trading_date: date
+    seconds_to_entry_lock: int = Field(ge=0)
+    seconds_to_flat: int = Field(ge=0)
+    entry_lock_reached: bool
+    flat_reached: bool
+
+
 class TimeframeTechnicals(BaseModel):
     """Vue technique complete d'un timeframe.
 
@@ -253,6 +387,34 @@ class TechnicalSnapshot(BaseModel):
     timeframes: dict[Timeframe, TimeframeTechnicals]
     warnings: list[str] = Field(default_factory=list)
 
+    # -- Couche intraday (plan section 8.4) --------------------------------
+    # Champs optionnels : le snapshot structurel existant reste valide sans
+    # eux. Ils sont volontairement types en primitives (chaines, entiers)
+    # plutot qu'en modeles du moteur intraday : le contrat du snapshot ne doit
+    # pas dependre d'un moteur qui evolue plus vite que lui.
+    #
+    # `None` signifie « non renseigne », jamais « nul ». La distinction est
+    # critique sur les compteurs : `seconds_to_flat = 0` dit que le flat est
+    # atteint, `None` dit que personne ne l'a calcule.
+
+    #: Lecture du contexte Daily (obstacles et biais majeurs).
+    daily_context: str | None = None
+    #: Structure du swing en cours en H4.
+    h4_dow_structure: str | None = None
+    #: Etat du setup principal en H1.
+    h1_setup_state: str | None = None
+    #: Etat de l'execution en M15 (confirmation, reclaim, retest).
+    m15_execution_state: str | None = None
+    #: References des niveaux de la carte intraday (PDH/PDL, range Asie,
+    #: high/low de session, zones H4 nocturnes, niveaux post-news).
+    intraday_levels: tuple[str, ...] = ()
+    #: VWAP de session ; absent tant que la session n'a pas de volume.
+    session_vwap: FiniteDecimal | None = None
+    #: Verdict du regime de range (`TRADABLE` / `RANGE_BLOCKED` / `UNKNOWN`).
+    range_regime: str | None = None
+    seconds_to_entry_lock: int | None = Field(default=None, ge=0)
+    seconds_to_flat: int | None = Field(default=None, ge=0)
+
 
 __all__ = [
     "BollingerBands",
@@ -263,9 +425,17 @@ __all__ = [
     "PatternMatch",
     "PatternSignal",
     "PriceExtension",
+    "QualityComponentName",
+    "QualityComponentScore",
+    "QualityScore",
+    "RangeRegimeAssessment",
+    "RangeRegimeVerdict",
     "RsiIndicator",
+    "StopDistanceStatus",
+    "StopDistanceVerdict",
     "Swing",
     "TechnicalSnapshot",
+    "TimePressure",
     "TimeframeTechnicals",
     "VolatilityAssessment",
 ]

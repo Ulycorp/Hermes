@@ -171,11 +171,16 @@ class Money(BaseModel):
 
 
 class StrategyVersionSet(BaseModel):
-    """Triplet de versions de strategie utilise par une analyse ou un trade.
+    """Versions de strategie utilisees par une analyse ou un trade.
 
     MASTER section 20 : chaque trade doit enregistrer les versions utilisees,
     afin de pouvoir repondre plusieurs mois plus tard a la question
     "quelles regles s'appliquaient a ce trade ?".
+
+    `routine` s'est ajoute avec l'enrichissement day trading : la journee
+    logique, les fenetres et le flat obligatoire changent le resultat d'un
+    trade autant qu'une regle de risque. Le champ porte un defaut pour que
+    les trades anterieurs restent lisibles — ils ont ete pris sans routine.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -183,6 +188,7 @@ class StrategyVersionSet(BaseModel):
     fundamental: SemVer
     technical: SemVer
     risk: SemVer
+    routine: SemVer = "0.0.0"
 
 
 class DomainEntity(BaseModel):

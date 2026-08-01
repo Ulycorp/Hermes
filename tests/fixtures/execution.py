@@ -28,6 +28,7 @@ from infrastructure.risk import (
     InMemoryRiskStateRepository,
     RiskService,
 )
+from tests.fixtures.session_context import ConformingSessionSource
 
 D = Decimal
 NOW = datetime(2026, 8, 3, 9, 0, tzinfo=UTC)
@@ -139,6 +140,9 @@ class Harness:
             config=RiskEngineConfig(),
             reference_equity=Money.of(D(100000), "EUR"),
             signing_key=signing_key,
+            # Journee conforme : ces tests parlent du Gateway, pas de la
+            # routine du matin. Sans source, le Risk Engine refuserait tout.
+            session_source=ConformingSessionSource(),
         )
         self.gateway = ExecutionGateway(
             self.repository, self.broker, self.risk, settings=self.settings

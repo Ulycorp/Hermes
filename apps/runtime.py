@@ -33,11 +33,18 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from apps.bootstrap import BootSequence, PostgresReferenceClock, render_startup_report
 from apps.bootstrap.sequence import StartupReport
+from apps.daily_routine import (
+    DailyRoutineOrchestrator,
+    RoutineJobs,
+    RoutineJobsConfig,
+    RoutineOrchestratorConfig,
+)
 from apps.event_worker import EventWorker, WorkerConfig
 from apps.scheduler import Scheduler, SchedulerConfig
 from apps.watcher import CandleSnapshotSource, Watcher, WatcherConfig
 from domain.enums import HealthState
 from domain.models import Money
+from engines.calendar import TradingCalendarService
 from engines.risk import DEFAULT_CONFIG
 from infrastructure.config import Settings, evaluate_trading_safety, get_settings
 from infrastructure.db import (
@@ -52,14 +59,41 @@ from infrastructure.hermes import PostgresSetupRepository, PostgresWatchConditio
 from infrastructure.logging import configure_logging, get_logger
 from infrastructure.market_data import PostgresCandleRepository
 from infrastructure.risk import (
+    PersistedSessionContext,
     PostgresRiskEvaluationRepository,
     PostgresRiskStateRepository,
     RiskService,
 )
+from infrastructure.routine import (
+    PostgresConditionalPlanRepository,
+    PostgresMorningBriefRepository,
+    PostgresNoTradeRepository,
+    PostgresRoutineStateRepository,
+    PostgresTradingDayRepository,
+    PostgresWatchlistRepository,
+)
+from infrastructure.statistics import PostgresRegulatorRepository
 
 _logger = get_logger("runtime")
 
 SessionFactory = async_sessionmaker[AsyncSession]
+
+
+def _session_source(session: AsyncSession) -> PersistedSessionContext:
+    """Faits de journee relus en base pour les controles de session.
+
+    Sans cette source, les controles metier resteraient « visibles mais non
+    evaluables » : le Risk Engine les rapporterait `None` et n'aurait aucun
+    moyen de refuser une entree hors watchlist. La brancher est ce qui les
+    rend opposables (plan §11.7).
+    """
+    return PersistedSessionContext(
+        days=PostgresTradingDayRepository(session),
+        watchlists=PostgresWatchlistRepository(session),
+        plans=PostgresConditionalPlanRepository(session),
+        briefs=PostgresMorningBriefRepository(session),
+        regulator=PostgresRegulatorRepository(session),
+    )
 
 
 def _risk_service(session: AsyncSession, settings: Settings) -> RiskService:
@@ -72,6 +106,7 @@ def _risk_service(session: AsyncSession, settings: Settings) -> RiskService:
             currency=settings.risk_account_currency,
         ),
         signing_key=settings.execution_signing_key,
+        session_source=_session_source(session),
     )
 
 
@@ -269,6 +304,66 @@ async def run_event_worker(
     )
 
 
+async def run_daily_routine(
+    factory: SessionFactory,
+    settings: Settings,
+    *,
+    config: RoutineOrchestratorConfig | None = None,
+    stop: asyncio.Event | None = None,
+) -> None:
+    """Machine de journee (plan etape 12).
+
+    Elle orchestre le temps ; Hermes reste le decideur. Les sondes qui
+    dependent du connecteur broker absent (sante broker, spreads,
+    reconciliation) sont passees a `None` : les verifications correspondantes
+    repondent `SKIPPED` et la journee refuse de s'ouvrir en `OPEN`. C'est le
+    comportement voulu tant que P5-006 n'est pas leve — une journee `OPEN`
+    obtenue en ignorant des sondes serait un mensonge.
+    """
+    orchestrator_config = config or RoutineOrchestratorConfig()
+    calendar = TradingCalendarService(DEFAULT_CONFIG.calendar)
+
+    async def tick(session: AsyncSession) -> None:
+        days = PostgresTradingDayRepository(session)
+        jobs = RoutineJobs(
+            _risk_service(session, settings),
+            calendar,
+            days,
+            config=RoutineJobsConfig(),
+            executions=None,
+            reconciliation=None,
+            broker=None,
+            market_feed=None,
+            macro_feed=None,
+            spreads=None,
+            candles=PostgresCandleRepository(session),
+            no_trades=PostgresNoTradeRepository(session),
+        )
+        orchestrator = DailyRoutineOrchestrator(
+            calendar,
+            jobs,
+            PostgresRoutineStateRepository(session),
+            config=orchestrator_config,
+            flat=None,
+        )
+        report = await orchestrator.tick()
+        if report.jobs_run or report.failures:
+            _logger.info(
+                "tick de routine",
+                phase=report.phase.value,
+                jobs=list(report.jobs_run),
+                failures=list(report.failures),
+            )
+
+    await _loop(
+        "daily-routine",
+        factory,
+        tick,
+        interval_seconds=orchestrator_config.tick_seconds,
+        stop=stop or asyncio.Event(),
+    )
+
+
 # ------------------------------------------------------------------- entree
 
 Service = Callable[[SessionFactory, Settings], Awaitable[None]]
@@ -277,6 +372,7 @@ SERVICES: dict[str, Service] = {
     "watcher": run_watcher,
     "scheduler": run_scheduler,
     "event-worker": run_event_worker,
+    "daily-routine": run_daily_routine,
 }
 
 
@@ -340,6 +436,7 @@ async def serve(service: str, settings: Settings | None = None) -> int:
 __all__ = [
     "SERVICES",
     "SessionFactory",
+    "run_daily_routine",
     "run_event_worker",
     "run_scheduler",
     "run_startup_checks",

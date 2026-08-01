@@ -1,44 +1,54 @@
-"""Monitoring des positions ouvertes (PLAN sections 94-96, MASTER section 45).
+"""Monitoring des positions ouvertes (PLAN sections 94-96, plan section 14).
 
     « A chaque update broker : price, PnL, stop distance, target distance.
       Persist snapshots a frequence raisonnable. » (PLAN section 94)
     « Hermes n'est pas reveille pour chaque tick. » (PLAN section 95)
 
-Ce service est **sans LLM** (invariant 3), comme le Watcher : il mesure et
-persiste, il n'emet aucun evenement et ne decide rien.
+Ce service est **sans LLM** (invariant 3), comme le Watcher : il mesure,
+persiste, et n'interprete rien.
 
-Ce dernier point est delibere. Les declencheurs de reanalyse sont enumeres
-par PLAN section 95 — invalidation fondamentale, macro majeure, zone cassee,
-volatilite anormale, declencheur de strategie — et ils viennent tous du
-Watcher ou du calendrier. « Le prix approche du stop » n'y figure pas, et le
-catalogue d'evenements de MASTER section 14 est ferme : inventer un
-`STOP_APPROACHING` pour reveiller Hermes ajouterait un declencheur que la
-strategie n'a pas demande, sur un stop qui est deja chez le broker et se
-declenchera seul.
+**Changement de doctrine assume : le moniteur emet desormais un evenement, et
+un seul.** Jusqu'ici il n'en emettait aucun, parce que le seul candidat
+plausible — « le prix approche du stop » — ne figure ni dans les declencheurs
+de reanalyse de PLAN section 95, ni dans le catalogue d'evenements de MASTER
+section 14. Ce refus tient toujours : `STOP_APPROACHING` n'existe pas et ne
+doit pas exister, sur un stop deja pose chez le broker qui se declenchera
+seul.
 
-La distinction avec le Watcher est nette : le Watcher surveille des
+`TIME_STOP_REVIEW_DUE`, lui, **est** au catalogue (plan section 13.1), et la
+question qu'il pose — « le trade a-t-il encore une raison d'exister dans sa
+fenetre ? » (section 14.2) — n'a aucune reponse deterministe : c'est une
+question de these, donc une question pour Hermes. Le moniteur est le seul
+composant qui connaisse l'instant d'ouverture de chaque position, donc son
+echeance ; l'emettre ailleurs obligerait a dupliquer ce suivi. Il emet le
+fait, il ne le tranche pas : la reponse par defaut (`CLOSE`) et la fermeture
+appartiennent au Flat Manager et au Risk Engine.
+
+La distinction avec le Watcher reste nette : le Watcher surveille des
 **conditions declarees** par une decision `WAIT` ; le moniteur suit des
 **positions ouvertes**, qui existent que quelqu'un les surveille ou non. Un
 trade en cours ne depend donc jamais de l'existence d'une WatchCondition.
 """
 
 import asyncio
-from datetime import datetime
-from decimal import Decimal
+from datetime import datetime, timedelta
 from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from domain.clock import utc_now
-from domain.enums import PositionState, Timeframe
+from domain.enums import EventSeverity, EventType, PositionState, Timeframe
 from domain.models import (
+    EventEnvelope,
     Pair,
     Position,
     PositionExcursion,
     PositionHealth,
     PositionSnapshot,
     Price,
+    TimeStopPolicy,
 )
+from engines.calendar import TradingCalendarService
 from engines.portfolio.excursion import (
     proximity,
     r_multiple,
@@ -62,10 +72,6 @@ class MonitorConfig(BaseModel):
     interval_seconds: float = Field(default=60.0, gt=0)
     #: Timeframe servant de prix de reference (derniere cloture).
     mark_timeframe: Timeframe = Timeframe.H1
-    #: Fraction du trajet vers le stop au-dela de laquelle un evenement
-    #: d'information est emis. Purement indicatif : le stop reste chez le
-    #: broker et se declenchera seul.
-    stop_alert_proximity: Decimal = Field(default=Decimal("0.80"), gt=0, le=1)
     #: Persistance d'un instantane a chaque tour. Desactivable pour limiter
     #: le volume sur un run long.
     persist_snapshots: bool = True
@@ -80,6 +86,10 @@ class MonitorReport(BaseModel):
     events_published: int = 0
     unpriced: list[str] = Field(default_factory=list)
     health: list[PositionHealth] = Field(default_factory=list)
+    #: Echeance attachee a chaque position suivie (plan section 14.1).
+    time_stops: list[TimeStopPolicy] = Field(default_factory=list)
+    #: Positions sans `opened_at` : leur fenetre n'est pas mesurable.
+    undated: list[str] = Field(default_factory=list)
 
 
 class ExcursionStore(Protocol):
@@ -103,6 +113,35 @@ class InMemoryExcursionStore:
         self._data[position_id] = excursion
 
 
+def time_stop_policy(
+    position: Position, *, calendar: TradingCalendarService
+) -> TimeStopPolicy | None:
+    """Echeance effective d'une position ouverte (plan section 14.1).
+
+        `min(ouverture + duree max, fin de la session du setup, flat)`
+
+    Rend `None` si la position n'a pas d'instant d'ouverture : sans lui, ni la
+    session du setup ni la duree de detention ne sont calculables, et poser
+    une echeance a partir de l'heure courante ferait glisser la fenetre a
+    chaque tour. L'absence remonte au rapport, elle ne se comble pas.
+
+    Les trois bornes viennent du calendrier et de lui seul : aucune heure de
+    Paris n'est recalculee ici.
+    """
+    opened_at = position.opened_at
+    if opened_at is None:
+        return None
+    trading_date = calendar.trading_day_id(opened_at)
+    return TimeStopPolicy(
+        position_id=position.id,
+        opened_at=opened_at,
+        setup_session=calendar.current_session(opened_at),
+        session_end_at=calendar.session_end(opened_at),
+        max_holding_deadline=opened_at + timedelta(hours=calendar.config.max_holding_hours),
+        mandatory_flat_deadline=calendar.flat_deadline(trading_date),
+    )
+
+
 class PositionMonitor:
     """Suit les positions ouvertes ; ne decide jamais."""
 
@@ -115,6 +154,7 @@ class PositionMonitor:
         snapshots: SnapshotRepository | None = None,
         excursions: ExcursionStore | None = None,
         config: MonitorConfig | None = None,
+        calendar: TradingCalendarService | None = None,
     ) -> None:
         self._positions = positions
         self._candles = candles
@@ -122,6 +162,7 @@ class PositionMonitor:
         self._snapshots = snapshots
         self._excursions = excursions or InMemoryExcursionStore()
         self._config = config or MonitorConfig()
+        self._calendar = calendar or TradingCalendarService()
 
     async def run_once(self, *, now: datetime | None = None) -> MonitorReport:
         at = now or utc_now()
@@ -134,9 +175,20 @@ class PositionMonitor:
 
         written = published = 0
         unpriced: list[str] = []
+        undated: list[str] = []
         health_reports: list[PositionHealth] = []
+        policies: list[TimeStopPolicy] = []
 
         for position in open_positions:
+            # L'echeance se calcule avant toute mesure de prix : une position
+            # doit sortir de sa fenetre meme si le flux de cotations est mort.
+            policy = time_stop_policy(position, calendar=self._calendar)
+            if policy is None:
+                undated.append(str(position.id))
+            else:
+                policies.append(policy)
+                published += int(await self._review_time_stop(position, policy, at=at))
+
             mark = await self._mark(position.pair, at=at)
             if mark is None or position.filled_entry is None:
                 # Sans prix ni entree, rien n'est mesurable : on le declare
@@ -166,6 +218,8 @@ class PositionMonitor:
             events_published=published,
             unpriced=unpriced,
             health=health_reports,
+            time_stops=policies,
+            undated=undated,
         )
 
     async def run_forever(self, *, stop: asyncio.Event | None = None) -> None:
@@ -185,6 +239,51 @@ class PositionMonitor:
         _logger.info("moniteur de positions arrete")
 
     # ------------------------------------------------------------------ interne
+
+    async def _review_time_stop(
+        self, position: Position, policy: TimeStopPolicy, *, at: datetime
+    ) -> bool:
+        """Emet `TIME_STOP_REVIEW_DUE` a l'echeance (plan section 14.2).
+
+        L'evenement est date de l'**echeance**, jamais de l'instant du tour :
+        la cle de deduplication devient stable, donc une position ne provoque
+        qu'une revue par echeance, quel que soit le nombre de tours ou de
+        redemarrages qui suivent.
+
+        Le moniteur ne repond pas a la question posee et ne ferme rien : la
+        reponse par defaut (`CLOSE`) et son execution appartiennent au Risk
+        Engine et au Flat Manager.
+        """
+        if not policy.is_expired(at):
+            return False
+        deadline = policy.effective_deadline
+        published = await self._events.publish(
+            EventEnvelope(
+                type=EventType.TIME_STOP_REVIEW_DUE,
+                severity=EventSeverity.WARNING,
+                entity_id=str(position.id),
+                pair=position.pair,
+                occurred_at=deadline,
+                correlation_id=position.correlation_id,
+                source="position-monitor",
+                payload={
+                    "position_id": str(position.id),
+                    "setup_session": policy.setup_session.value,
+                    "opened_at": policy.opened_at.isoformat(),
+                    "effective_deadline": deadline.isoformat(),
+                    "session_end_at": policy.session_end_at.isoformat(),
+                    "max_holding_deadline": policy.max_holding_deadline.isoformat(),
+                    "mandatory_flat_deadline": policy.mandatory_flat_deadline.isoformat(),
+                },
+            )
+        )
+        if published:
+            _logger.info(
+                "revue de time stop due",
+                position_id=str(position.id),
+                effective_deadline=deadline.isoformat(),
+            )
+        return published
 
     async def _mark(self, pair: Pair, *, at: datetime) -> tuple[Price, datetime] | None:
         candles = await self._candles.fetch_latest(
@@ -262,4 +361,5 @@ __all__ = [
     "MonitorConfig",
     "MonitorReport",
     "PositionMonitor",
+    "time_stop_policy",
 ]

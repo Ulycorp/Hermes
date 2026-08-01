@@ -10,14 +10,18 @@ permission qui change devient un diff visible en revue et en CI.
 
 from typing import Final
 
-MCP_CATALOGUE_VERSION: Final = "1.0.0"
+MCP_CATALOGUE_VERSION: Final = "1.1.0"
 
+#: Les quatre serveurs a 1.1.0 ont recu les outils du day trading (plan
+#: section 15.7) : ajouts en lecture seule, aucun retrait, aucun schema
+#: existant modifie — d'ou un increment mineur et non majeur. Le pouvoir
+#: d'ecriture reste ou il etait : sur `broker-write`, inchange.
 SERVER_VERSIONS: Final[dict[str, str]] = {
-    "market-data": "1.0.0",
-    "macro-data": "1.0.0",
-    "technical-analysis": "1.0.0",
+    "market-data": "1.1.0",
+    "macro-data": "1.1.0",
+    "technical-analysis": "1.1.0",
     "portfolio": "1.0.0",
-    "risk": "1.0.0",
+    "risk": "1.1.0",
     "experience": "1.0.0",
     "broker-read": "1.0.0",
     "broker-write": "1.0.0",

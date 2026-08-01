@@ -7,7 +7,7 @@
       "type": "string"
     },
     "WatchConditionType": {
-      "description": "Types de conditions de surveillance (PLAN section 90).",
+      "description": "Types de conditions de surveillance (PLAN section 90, plan section 13.2).\n\nLes sept premiers types viennent du socle ; les sept suivants portent les\nniveaux intraday. Chaque type a exactement un evaluateur, et un type sans\nevaluateur fait echouer le Watcher au demarrage plutot qu'en silence.",
       "enum": [
         "PRICE_IN_ZONE",
         "PRICE_BREAKS_LEVEL",
@@ -15,7 +15,14 @@
         "MACRO_EVENT",
         "SETUP_EXPIRY",
         "VOLATILITY_THRESHOLD",
-        "SPREAD_THRESHOLD"
+        "SPREAD_THRESHOLD",
+        "ASIA_RANGE_BREAK",
+        "ASIA_RANGE_RECLAIM",
+        "LIQUIDITY_SWEEP",
+        "INTRADAY_LEVEL_TOUCH",
+        "SESSION_VWAP_TOUCH",
+        "POST_NEWS_RETEST",
+        "SESSION_EXTREME_BREAK"
       ],
       "title": "WatchConditionType",
       "type": "string"

@@ -10,31 +10,92 @@ Invariants maintenus par `_finalize` apres chaque transition :
     new_trades_today    = nombre de trades inities (RISK-004)
     open_positions      = nombre de positions ouvertes (RISK-005)
     lock_state          = verrou recalcule depuis les compteurs (sheet §47)
+
+La journee de trading n'est plus calculee ici (plan enrichissement §11.2) :
+elle est demandee au calendrier, seule source d'horaires du systeme. Les
+signatures publiques n'ont pas bouge — seul l'ancrage a change, d'une heure
+UTC fixe a la journee logique 23h00 Europe/Paris.
 """
 
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date, datetime
 from decimal import Decimal
 
 from domain.enums import RiskLockState
 from domain.models import Money, RiskState
+from engines.calendar import (
+    TradingCalendarConfig,
+    flat_deadline_at,
+    trading_day_bounds,
+    trading_day_id,
+)
 from engines.risk.config import RiskEngineConfig
 
 _HUNDRED = Decimal(100)
 
+#: Motif rendu par `check_flat_compliance` ; engage le kill switch (RISK-040).
+FLAT_VIOLATION = "FLAT_VIOLATION"
+
 
 def business_date_for(now: datetime, *, config: RiskEngineConfig) -> date:
-    """Journee de trading contenant `now` (reset a heure fixe UTC, RISK-028).
+    """Journee de trading contenant `now` (RISK-028, RISK-045).
 
-    La journee court de `reset_hour` a `reset_hour` : avec un reset a 22:00,
-    le 31 juillet 21:59 UTC appartient encore au 30 juillet.
+    Delegue au calendrier : la journee logique court de 23h00 Europe/Paris a
+    22h59:59 le lendemain, et elle respire avec l'heure d'ete. Recalculer ce
+    decoupage ici ferait diverger les compteurs de risque du reste du systeme
+    deux fois par an, pendant une heure, sans que rien ne le signale.
     """
-    shifted = now.astimezone(UTC) - timedelta(hours=config.daily_reset_hour_utc)
-    return shifted.date()
+    return trading_day_id(now, config=config.calendar)
 
 
 def reset_instant_for(business_date: date, *, config: RiskEngineConfig) -> datetime:
     """Instant exact du reset ouvrant cette journee de trading."""
-    return datetime.combine(business_date, time(hour=config.daily_reset_hour_utc), tzinfo=UTC)
+    start, _end = trading_day_bounds(business_date, config=config.calendar)
+    return start
+
+
+def check_flat_compliance(
+    *,
+    at: datetime,
+    trading_date: date,
+    open_positions: int,
+    calendar: TradingCalendarConfig,
+) -> str | None:
+    """Verifie qu'aucune position ne survit au flat (plan §11.8, RISK-040).
+
+    « A 23h00 : open_positions == 0. Sinon FLAT_VIOLATION, KILL_SWITCH. »
+
+    Rend le motif a passer a `engage_kill_switch`, ou `None` si tout est
+    conforme. **Seule implementation de la regle** : le controle existait en
+    trois exemplaires — ici, au demarrage, et au reset — qui divergeaient sur
+    les trois axes qui comptent.
+
+    Le **seuil** est l'echeance du flat, pas la fin de la journee logique. Les
+    deux different de quinze minutes (22h45 contre 23h00 heure de Paris), et
+    cet ecart etait un angle mort : une position ouverte a 22h50 violait le
+    flat obligatoire tout en passant le controle.
+
+    L'**ancrage** est la journee dont on verifie le flat, et elle est demandee
+    explicitement parce qu'aucun defaut n'est correct pour les deux appelants.
+    Au demarrage, c'est la journee de `at` : a 10h00, le flat du soir n'est pas
+    encore du. Au reset de 23h00, c'est la journee **qui vient de finir** —
+    `at` appartient deja a la suivante, et deduire la journee de l'instant
+    ferait verifier une echeance situee vingt-trois heures dans le futur,
+    c'est-a-dire ne rien verifier du tout.
+
+    La **source** du comptage appartient a l'appelant, qui sait lesquelles il a
+    pu lire. Le compteur du Risk Engine et le depot d'execution peuvent
+    diverger, et c'est justement l'un des cas que le flat doit attraper : passer
+    le maximum des deux est le bon reflexe.
+
+    Le controle ne juge pas la cause : une position heritee d'un incident
+    technique produit la meme violation, et c'est voulu — la lever appartient
+    a la levee explicite du kill switch, pas a une exception automatique.
+    """
+    if at < flat_deadline_at(trading_date, config=calendar):
+        return None
+    if open_positions == 0:
+        return None
+    return FLAT_VIOLATION
 
 
 def _pct_amount(reference: Money, pct: Decimal) -> Money:
@@ -157,11 +218,24 @@ def register_order_placed(
     Hypothese documentee (backlog Q-006) : un ordre annule avant execution
     libere son budget mais **conserve** son slot de trade initie —
     interpretation conservatrice de « 2 nouveaux trades inities par jour ».
+
+    Le niveau reserve est valide contre l'ensemble des risques **finaux
+    atteignables** (RISK-039), pas contre les trois paliers de base : un trade
+    approuve a 0,375 % apres cran du vendredi et reduction du regulateur doit
+    pouvoir reserver ce qu'il risque reellement, sinon le budget journalier
+    serait surestime a chaque reduction.
+
+    L'ensemble reste fini et derive de la configuration : une valeur libre
+    comme 0,6 % ne vient d'aucune combinaison legitime, et la refuser conserve
+    l'esprit de RISK-003 sans imposer d'arrondi.
     """
     if order_id in state.registered_trade_ids:
         return state
-    if risk_pct not in config.allowed_risk_levels:
-        msg = f"niveau de risque hors bornes : {risk_pct} [RISK-003]"
+    if risk_pct not in config.achievable_final_risk_levels:
+        msg = (
+            f"niveau de risque inatteignable par la chaine de risque : {risk_pct} "
+            "[RISK-003, RISK-039]"
+        )
         raise ValueError(msg)
     updated = state.model_copy(
         update={

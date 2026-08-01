@@ -15,6 +15,7 @@ from apps.technical_engine.main import create_app
 from apps.technical_engine.routes import get_candle_repository
 from domain.enums import STRUCTURAL_TIMEFRAMES
 from domain.models import Pair
+from engines.technical.versions import ENGINE_VERSION
 from infrastructure.config import Settings
 from infrastructure.market_data import (
     GENESIS,
@@ -95,7 +96,7 @@ async def test_multi_timeframe_snapshot_ordered_from_weekly(client: AsyncClient)
     assert response.status_code == 200
     body = response.json()
     assert list(body["timeframes"].keys()) == ["W1", "D1", "H4", "H1"]
-    assert body["engine_version"] == "1.0.0"
+    assert body["engine_version"] == ENGINE_VERSION
     assert len(body["config_fingerprint"]) == 64
 
 

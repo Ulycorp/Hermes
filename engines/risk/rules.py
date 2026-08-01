@@ -184,9 +184,10 @@ _RULES: Final[tuple[RiskRule, ...]] = (
     ),
     RiskRule(
         "RISK-028",
-        "Reset journalier deterministe a heure fixe UTC ; positions ouvertes preservees",
+        "Reset journalier deterministe sur la journee logique du calendrier ; "
+        "positions ouvertes preservees",
         "CONFIGURABLE",
-        "sheet.md §4",
+        "sheet.md §4 ; PLAN-ENRICHISSEMENT §11.2",
     ),
     RiskRule(
         "RISK-029",
@@ -211,6 +212,95 @@ _RULES: Final[tuple[RiskRule, ...]] = (
         "Une position de quantite incoherente ne peut etre ni modifiee ni cloturee",
         "HARD_GATE",
         "PLAN §98",
+    ),
+    RiskRule(
+        "RISK-033",
+        "Session asiatique : risque plafonne a 0,5 %",
+        "HARD_GATE",
+        "PLAN-ENRICHISSEMENT §11.3",
+    ),
+    RiskRule(
+        "RISK-034",
+        "Vendredi : risque de base reduit d'un cran (1,0 -> 0,75 -> 0,5 -> 0,5)",
+        "HARD_GATE",
+        "PLAN-ENRICHISSEMENT §11.4",
+    ),
+    RiskRule(
+        "RISK-035",
+        "Biais de fond oppose : veto SOFT plafonne a 0,5 %, veto HARD refuse le trade",
+        "HARD_GATE",
+        "PLAN-ENRICHISSEMENT §11.5, §6.3",
+    ),
+    RiskRule(
+        "RISK-036",
+        "Regulateur : 30 trades et borne superieure de l'IC bootstrap < 0 -> risque divise par 2",
+        "CONFIGURABLE",
+        "PLAN-ENRICHISSEMENT §11.6, §17.2",
+    ),
+    RiskRule(
+        "RISK-037",
+        "Regulateur : 40 trades et borne superieure toujours < 0 -> arret et revue",
+        "CONFIGURABLE",
+        "PLAN-ENRICHISSEMENT §11.6, §17.2",
+    ),
+    RiskRule(
+        "RISK-038",
+        "Sous l'echantillon minimal, le regulateur reste NORMAL : aucune conclusion "
+        "sur trop peu de trades",
+        "HARD_GATE",
+        "PLAN-ENRICHISSEMENT §17.2",
+    ),
+    RiskRule(
+        "RISK-039",
+        "Le risque final garde sa valeur exacte (0,75 x 0,5 = 0,375 %) ; seule la "
+        "taille de position est arrondie aux contraintes du broker",
+        "HARD_GATE",
+        "PLAN-ENRICHISSEMENT §11.6",
+    ),
+    RiskRule(
+        "RISK-040",
+        "A l'instant du reset, open_positions doit valoir 0 ; sinon FLAT_VIOLATION et kill switch",
+        "HARD_GATE",
+        "PLAN-ENRICHISSEMENT §11.8",
+    ),
+    RiskRule(
+        "RISK-041",
+        "Onze controles de session evalues avant approbation ; tous les motifs de refus "
+        "sont rendus, pas seulement le premier",
+        "HARD_GATE",
+        "PLAN-ENRICHISSEMENT §11.7",
+    ),
+    RiskRule(
+        "RISK-042",
+        "Toute entree posterieure au Morning Brief cite morning_brief_id, watchlist_entry_id "
+        "et conditional_plan_id ; seule exception, un evenement critique asiatique avant le brief",
+        "HARD_GATE",
+        "PLAN-ENRICHISSEMENT §7.8",
+    ),
+    RiskRule(
+        "RISK-043",
+        "Tier de liquidite 3 exclu ; un tier inconnu est traite comme non tradable",
+        "HARD_GATE",
+        "PLAN-ENRICHISSEMENT §6.12",
+    ),
+    RiskRule(
+        "RISK-044",
+        "Croix incoherente avec ses deux jambes -> refus",
+        "HARD_GATE",
+        "PLAN-ENRICHISSEMENT §6.11",
+    ),
+    RiskRule(
+        "RISK-045",
+        "Tous les compteurs journaliers utilisent la journee logique du calendrier "
+        "(23h00 Europe/Paris), jamais une heure UTC propre au moteur",
+        "HARD_GATE",
+        "PLAN-ENRICHISSEMENT §11.2",
+    ),
+    RiskRule(
+        "RISK-046",
+        "Marge minimale exigee avant l'entry lock et avant le flat obligatoire",
+        "PENDING",
+        "PLAN-ENRICHISSEMENT §11.7, §14.1",
     ),
 )
 

@@ -272,7 +272,7 @@
     },
     "StrategyVersionSet": {
       "additionalProperties": false,
-      "description": "Triplet de versions de strategie utilise par une analyse ou un trade.\n\nMASTER section 20 : chaque trade doit enregistrer les versions utilisees,\nafin de pouvoir repondre plusieurs mois plus tard a la question\n\"quelles regles s'appliquaient a ce trade ?\".",
+      "description": "Versions de strategie utilisees par une analyse ou un trade.\n\nMASTER section 20 : chaque trade doit enregistrer les versions utilisees,\nafin de pouvoir repondre plusieurs mois plus tard a la question\n\"quelles regles s'appliquaient a ce trade ?\".\n\n`routine` s'est ajoute avec l'enrichissement day trading : la journee\nlogique, les fenetres et le flat obligatoire changent le resultat d'un\ntrade autant qu'une regle de risque. Le champ porte un defaut pour que\nles trades anterieurs restent lisibles — ils ont ete pris sans routine.",
       "properties": {
         "fundamental": {
           "pattern": "^\\d+\\.\\d+\\.\\d+$",
@@ -282,6 +282,12 @@
         "risk": {
           "pattern": "^\\d+\\.\\d+\\.\\d+$",
           "title": "Risk",
+          "type": "string"
+        },
+        "routine": {
+          "default": "0.0.0",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Routine",
           "type": "string"
         },
         "technical": {

@@ -10,12 +10,27 @@ L'extraction lit exclusivement le **snapshot fige** : jamais l'etat courant.
 C'est SYSTEM-020 applique au retrieval — les caracteristiques doivent
 decrire le trade tel qu'il a ete decide, pas tel qu'il apparaitrait
 aujourd'hui.
+
+Le contexte de journee (plan section 16.1) n'est pas dans le snapshot : il
+appartient a la routine, pas au dossier de cloture. Il s'ajoute donc en
+seconde passe, par `with_routine_context`, et seulement avec ce que
+l'appelant sait reellement — un argument omis laisse le champ inchange.
 """
 
 from typing import Any
+from uuid import UUID
 
-from domain.enums import DowRegime, VolatilityState
+from domain.enums import (
+    DowRegime,
+    DriverType,
+    PostNewsState,
+    TimeStopVerdict,
+    TradingPhase,
+    TradingSession,
+    VolatilityState,
+)
 from domain.models import TradeClosureSnapshot, TradeFeatures
+from domain.models.experience import AsiaRangeContext, PdhPdlContext, VwapContext
 
 
 def _report(snapshot: TradeClosureSnapshot, agent: str) -> dict[str, Any] | None:
@@ -74,6 +89,64 @@ def extract_features(
     )
 
 
+def with_routine_context(
+    features: TradeFeatures,
+    *,
+    trading_day_id: UUID | None = None,
+    session: TradingSession | None = None,
+    trading_phase: TradingPhase | None = None,
+    day_of_week: int | None = None,
+    driver_of_day: DriverType | None = None,
+    watchlist_rank: int | None = None,
+    setup_type: str | None = None,
+    entry_window: str | None = None,
+    time_to_flat: int | None = None,
+    blackout_distance: int | None = None,
+    vwap_context: VwapContext | None = None,
+    pdh_pdl_context: PdhPdlContext | None = None,
+    asia_range_context: AsiaRangeContext | None = None,
+    post_news_context: PostNewsState | None = None,
+    time_stop_result: TimeStopVerdict | None = None,
+) -> TradeFeatures:
+    """Ajoute les quinze champs de contexte de journee (plan section 16.1).
+
+    Un argument omis **n'ecrase rien** : appeler la fonction avec la moitie du
+    contexte enrichit cette moitie et laisse le reste tel quel. C'est ce qui
+    permet d'enrichir en plusieurs temps (routine, carte intraday, time stop)
+    sans qu'un appelant partiel efface le travail d'un autre.
+
+    Corollaire : cette fonction ne sait pas effacer un champ. C'est voulu — la
+    seule facon d'obtenir un `None` est de n'avoir jamais rien su, et ce
+    `None`-la se lit « trade anterieur a l'enrichissement ».
+
+    `entry_window` doit venir du calendrier (`TradingCalendarService`) : le
+    modele refuse toute chaine qui ne ressemble pas a `08:00-12:00`, mais il ne
+    peut pas verifier que les heures sont celles de la place.
+    """
+    candidates: dict[str, Any] = {
+        "trading_day_id": trading_day_id,
+        "session": session,
+        "trading_phase": trading_phase,
+        "day_of_week": day_of_week,
+        "driver_of_day": driver_of_day,
+        "watchlist_rank": watchlist_rank,
+        "setup_type": setup_type,
+        "entry_window": entry_window,
+        "time_to_flat": time_to_flat,
+        "blackout_distance": blackout_distance,
+        "vwap_context": vwap_context,
+        "pdh_pdl_context": pdh_pdl_context,
+        "asia_range_context": asia_range_context,
+        "post_news_context": post_news_context,
+        "time_stop_result": time_stop_result,
+    }
+    known = {name: value for name, value in candidates.items() if value is not None}
+    # Revalidation complete plutot que `model_copy` : les bornes (rang de
+    # watchlist, jour de semaine, motif de fenetre) doivent refuser a
+    # l'enrichissement comme elles refusent a la construction.
+    return TradeFeatures.model_validate({**features.model_dump(), **known})
+
+
 def _as_decimal(value: Any) -> Any | None:
     """Convertit en Decimal si possible ; `None` sinon, jamais d'exception."""
     from decimal import Decimal, InvalidOperation
@@ -86,4 +159,4 @@ def _as_decimal(value: Any) -> Any | None:
         return None
 
 
-__all__ = ["extract_features"]
+__all__ = ["extract_features", "with_routine_context"]

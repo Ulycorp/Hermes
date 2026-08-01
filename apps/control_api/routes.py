@@ -20,10 +20,17 @@ Deux points precis :
   une decision d'Hermes. Le dashboard n'a aucun acces broker.
 
 Toutes les actions sont auditees (PLAN section 117).
+
+L'enrichissement day trading ajoute les dix-sept vues de la routine (plan
+section 18.1), les alertes critiques (section 18.3) et quatre actions
+humaines (section 18.4). Rien n'y change la nature du cockpit : les vues sont
+en **lecture seule**, les heures locales viennent du calendrier, les alertes
+sont evaluees par une fonction pure — donc sans Hermes — et les nouvelles
+actions **restreignent** le systeme sans jamais l'autoriser a trader.
 """
 
 from collections.abc import Awaitable
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -31,7 +38,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from domain.clock import utc_now
-from domain.enums import DecisionType, EventStatus, SetupState
+from domain.enums import DecisionType, EventStatus, SetupState, TradingSession
 from domain.models import Pair
 from infrastructure.logging import get_logger
 
@@ -58,6 +65,25 @@ class KillSwitchRequest(ActionRequest):
 
 class AnalysisRequest(ActionRequest):
     pair: Pair
+
+
+class NoTradeDayRequest(ActionRequest):
+    """Force la journee en NO_TRADE (PLAN section 18.4)."""
+
+    #: Journee visee ; celle en cours par defaut, resolue par le calendrier.
+    trading_date: date | None = None
+
+
+class SessionPauseRequest(ActionRequest):
+    session: TradingSession
+
+
+class PairDisableRequest(ActionRequest):
+    pair: Pair
+
+
+class IncidentAckRequest(ActionRequest):
+    incident_id: str = Field(min_length=1, max_length=128)
 
 
 class ActionResult(BaseModel):
@@ -202,6 +228,131 @@ async def decision_dossier(context: Context, decision_id: UUID) -> dict[str, Any
 
 
 # ---------------------------------------------------------------------------
+# Routine day trading (PLAN section 18.1) — dix-sept vues, lecture seule
+# ---------------------------------------------------------------------------
+
+
+def _pair(pair_code: str) -> Pair:
+    """Paire validee ; 422 plutot qu'une lecture sur une paire inventee."""
+    try:
+        return Pair(pair_code)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=f"paire invalide : {pair_code}") from exc
+
+
+@router.get("/routine/trading-day", summary="Journee logique et son statut")
+async def trading_day(context: Context, trading_date: date | None = None) -> dict[str, Any]:
+    return await _guarded("trading-day", context.trading_day(trading_date=trading_date))
+
+
+@router.get("/routine/state", summary="Avancement de la machine de routine")
+async def routine_state(context: Context, trading_date: date | None = None) -> dict[str, Any]:
+    return await _guarded("routine-state", context.routine_state(trading_date=trading_date))
+
+
+@router.get("/routine/phase", summary="Phase courante et timeline (heures de Paris)")
+async def current_phase(context: Context, at: datetime | None = None) -> dict[str, Any]:
+    """Timeline de la journee en heures de la place (PLAN section 18.2).
+
+    Les heures viennent du `TradingCalendarService` : le frontend ne convertit
+    rien, sans quoi un changement d'heure d'ete decalerait l'affichage sans
+    decaler la journee reelle.
+    """
+    return await _guarded("phase", context.current_phase(at=at))
+
+
+@router.get("/routine/morning-brief", summary="Morning Brief du jour")
+async def morning_brief(context: Context, trading_date: date | None = None) -> dict[str, Any]:
+    return await _guarded("morning-brief", context.morning_brief(trading_date=trading_date))
+
+
+@router.get("/routine/driver", summary="Driver du jour")
+async def driver(context: Context, trading_date: date | None = None) -> dict[str, Any]:
+    return await _guarded("driver", context.driver(trading_date=trading_date))
+
+
+@router.get("/routine/watchlist", summary="Watchlist verrouillee")
+async def watchlist(context: Context, trading_date: date | None = None) -> dict[str, Any]:
+    return await _guarded("watchlist", context.watchlist(trading_date=trading_date))
+
+
+@router.get("/routine/plans", summary="Plans conditionnels du matin")
+async def conditional_plans(context: Context, trading_date: date | None = None) -> dict[str, Any]:
+    return await _guarded("plans", context.conditional_plans(trading_date=trading_date))
+
+
+@router.get("/routine/blackouts/{pair_code}", summary="Fenetres de silence en cours")
+async def blackouts(context: Context, pair_code: str, at: datetime | None = None) -> dict[str, Any]:
+    return await _guarded("blackouts", context.blackouts(_pair(pair_code), at=at))
+
+
+@router.get("/routine/flat-status", summary="Flat obligatoire : echeance et issue")
+async def flat_status(context: Context, trading_date: date | None = None) -> dict[str, Any]:
+    return await _guarded("flat-status", context.flat_status(trading_date=trading_date))
+
+
+@router.get("/intraday/{pair_code}/map", summary="Carte des niveaux du jour")
+async def intraday_map(
+    context: Context, pair_code: str, trading_date: date | None = None
+) -> dict[str, Any]:
+    return await _guarded(
+        "intraday-map", context.intraday_map(_pair(pair_code), trading_date=trading_date)
+    )
+
+
+@router.get("/intraday/{pair_code}/asia-range", summary="Range asiatique")
+async def asia_range(
+    context: Context, pair_code: str, trading_date: date | None = None
+) -> dict[str, Any]:
+    return await _guarded(
+        "asia-range", context.asia_range(_pair(pair_code), trading_date=trading_date)
+    )
+
+
+@router.get("/intraday/{pair_code}/vwap", summary="VWAP de session et qualite de donnee")
+async def session_vwap(
+    context: Context, pair_code: str, trading_date: date | None = None
+) -> dict[str, Any]:
+    return await _guarded("vwap", context.session_vwap(_pair(pair_code), trading_date=trading_date))
+
+
+@router.get("/post-news", summary="Plans post-news et reaction mesuree")
+async def post_news(context: Context, trading_date: date | None = None) -> dict[str, Any]:
+    return await _guarded("post-news", context.post_news(trading_date=trading_date))
+
+
+@router.get("/risk/regulator", summary="Regulateur statistique de risque")
+async def risk_regulator(context: Context, trading_date: date | None = None) -> dict[str, Any]:
+    return await _guarded("risk-regulator", context.risk_regulator(trading_date=trading_date))
+
+
+@router.get("/positions/time-stops", summary="Echeances des positions ouvertes")
+async def time_stops(context: Context) -> dict[str, Any]:
+    return await _guarded("time-stops", context.time_stops())
+
+
+@router.get("/journal/daily", summary="Journal du soir : refus et revue de plan")
+async def daily_journal(context: Context, trading_date: date | None = None) -> dict[str, Any]:
+    return await _guarded("daily-journal", context.daily_journal(trading_date=trading_date))
+
+
+@router.get("/journal/weekly", summary="Revue hebdomadaire du vendredi")
+async def weekly_review(context: Context, week_start: date | None = None) -> dict[str, Any]:
+    return await _guarded("weekly-review", context.weekly_review(week_start=week_start))
+
+
+@router.get("/alerts", summary="Alertes critiques (evaluees sans Hermes)")
+async def alerts(context: Context, at: datetime | None = None) -> dict[str, Any]:
+    """Les huit alertes de PLAN section 18.3.
+
+    « L'alerting ne depend pas d'Hermes » : cette route n'appelle aucun agent
+    et n'attend aucun modele. Elle reste servie meme si toute la chaine
+    d'analyse est a l'arret.
+    """
+    return await _guarded("alerts", context.alerts(at=at))
+
+
+# ---------------------------------------------------------------------------
 # Actions (PLAN section 117) — toutes auditees, aucune ne contourne un controle
 # ---------------------------------------------------------------------------
 
@@ -257,6 +408,52 @@ async def request_close(context: Context, position_id: UUID, body: ActionRequest
     )
 
 
+@router.post("/control/force-no-trade-day", summary="Force la journee en NO_TRADE")
+async def force_no_trade_day(context: Context, body: NoTradeDayRequest) -> ActionResult:
+    """Interdit toute nouvelle entree pour la journee (PLAN section 18.4).
+
+    Restrictive uniquement : elle ne ferme aucune position et ne remplace pas
+    le kill switch, qui reste le seul mecanisme d'arret d'urgence.
+    """
+    return await _action(
+        context,
+        "force-no-trade-day",
+        body,
+        context.force_no_trade_day(body.reason, actor=body.actor, trading_date=body.trading_date),
+    )
+
+
+@router.post("/control/pause-session", summary="Suspend une session de marche")
+async def pause_session(context: Context, body: SessionPauseRequest) -> ActionResult:
+    return await _action(
+        context,
+        "pause-session",
+        body,
+        context.pause_session(body.session, body.reason, actor=body.actor),
+    )
+
+
+@router.post("/control/disable-pair", summary="Retire une paire du perimetre tradable")
+async def disable_pair(context: Context, body: PairDisableRequest) -> ActionResult:
+    return await _action(
+        context,
+        "disable-pair",
+        body,
+        context.disable_pair(body.pair, body.reason, actor=body.actor),
+    )
+
+
+@router.post("/control/acknowledge-incident", summary="Accuse reception d'un incident")
+async def acknowledge_incident(context: Context, body: IncidentAckRequest) -> ActionResult:
+    """Trace une lecture humaine (PLAN section 18.4). Ne leve aucun verrou."""
+    return await _action(
+        context,
+        "acknowledge-incident",
+        body,
+        context.acknowledge_incident(body.incident_id, body.reason, actor=body.actor),
+    )
+
+
 async def _action(context: Any, action: str, body: ActionRequest, coroutine: Any) -> ActionResult:
     """Execute une action et l'audite systematiquement (PLAN section 117)."""
     at = utc_now()
@@ -302,6 +499,10 @@ __all__ = [
     "ActionRequest",
     "ActionResult",
     "AnalysisRequest",
+    "IncidentAckRequest",
     "KillSwitchRequest",
+    "NoTradeDayRequest",
+    "PairDisableRequest",
+    "SessionPauseRequest",
     "router",
 ]

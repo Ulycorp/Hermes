@@ -43,7 +43,7 @@
     },
     "StrategyVersionSet": {
       "additionalProperties": false,
-      "description": "Triplet de versions de strategie utilise par une analyse ou un trade.\n\nMASTER section 20 : chaque trade doit enregistrer les versions utilisees,\nafin de pouvoir repondre plusieurs mois plus tard a la question\n\"quelles regles s'appliquaient a ce trade ?\".",
+      "description": "Versions de strategie utilisees par une analyse ou un trade.\n\nMASTER section 20 : chaque trade doit enregistrer les versions utilisees,\nafin de pouvoir repondre plusieurs mois plus tard a la question\n\"quelles regles s'appliquaient a ce trade ?\".\n\n`routine` s'est ajoute avec l'enrichissement day trading : la journee\nlogique, les fenetres et le flat obligatoire changent le resultat d'un\ntrade autant qu'une regle de risque. Le champ porte un defaut pour que\nles trades anterieurs restent lisibles — ils ont ete pris sans routine.",
       "properties": {
         "fundamental": {
           "pattern": "^\\d+\\.\\d+\\.\\d+$",
@@ -53,6 +53,12 @@
         "risk": {
           "pattern": "^\\d+\\.\\d+\\.\\d+$",
           "title": "Risk",
+          "type": "string"
+        },
+        "routine": {
+          "default": "0.0.0",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Routine",
           "type": "string"
         },
         "technical": {
@@ -68,6 +74,29 @@
       ],
       "title": "StrategyVersionSet",
       "type": "object"
+    },
+    "TradingSession": {
+      "description": "Sessions de marche, base des statistiques segmentees (section 17.4).",
+      "enum": [
+        "ASIA",
+        "LONDON",
+        "OVERLAP",
+        "NEW_YORK",
+        "OFF_SESSION"
+      ],
+      "title": "TradingSession",
+      "type": "string"
+    },
+    "TriangulationVerdict": {
+      "description": "Coherence d'une croix avec ses deux jambes (section 6.11).\n\n« Une croix n'est jamais un marche independant : c'est un produit de deux\njambes. »",
+      "enum": [
+        "COHERENT",
+        "MIXED",
+        "INCOHERENT",
+        "UNKNOWN"
+      ],
+      "title": "TriangulationVerdict",
+      "type": "string"
     },
     "WatchConditionSpec": {
       "additionalProperties": false,
@@ -128,7 +157,7 @@
       "type": "object"
     },
     "WatchConditionType": {
-      "description": "Types de conditions de surveillance (PLAN section 90).",
+      "description": "Types de conditions de surveillance (PLAN section 90, plan section 13.2).\n\nLes sept premiers types viennent du socle ; les sept suivants portent les\nniveaux intraday. Chaque type a exactement un evaluateur, et un type sans\nevaluateur fait echouer le Watcher au demarrage plutot qu'en silence.",
       "enum": [
         "PRICE_IN_ZONE",
         "PRICE_BREAKS_LEVEL",
@@ -136,7 +165,14 @@
         "MACRO_EVENT",
         "SETUP_EXPIRY",
         "VOLATILITY_THRESHOLD",
-        "SPREAD_THRESHOLD"
+        "SPREAD_THRESHOLD",
+        "ASIA_RANGE_BREAK",
+        "ASIA_RANGE_RECLAIM",
+        "LIQUIDITY_SWEEP",
+        "INTRADAY_LEVEL_TOUCH",
+        "SESSION_VWAP_TOUCH",
+        "POST_NEWS_RETEST",
+        "SESSION_EXTREME_BREAK"
       ],
       "title": "WatchConditionType",
       "type": "string"
@@ -203,6 +239,19 @@
         }
       ],
       "default": null
+    },
+    "driver_currency": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Z]{3}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Driver Currency"
     },
     "entry": {
       "anyOf": [
@@ -353,6 +402,29 @@
       "default": null,
       "title": "Setup Id"
     },
+    "setup_session": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TradingSession"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "setup_type": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Setup Type"
+    },
     "source": {
       "minLength": 1,
       "title": "Source",
@@ -407,6 +479,17 @@
       ],
       "default": null,
       "title": "Technical Setup Id"
+    },
+    "triangulation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TriangulationVerdict"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "updated_at": {
       "format": "date-time",

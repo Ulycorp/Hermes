@@ -22,6 +22,12 @@ dependencies = [
     "structlog>=24.4",
     "prometheus-client>=0.21",
     "httpx>=0.28",
+    # Base de fuseaux horaires pour `zoneinfo`. Obligatoire : Windows n'en
+    # embarque aucune, et `ZoneInfo("Europe/Paris")` y leve
+    # `ZoneInfoNotFoundError`. Toute la journee de trading est definie en
+    # heure de Paris (reset 23h00, entry lock 21h30, flat 22h45) avec passage
+    # a l'heure d'ete : sans cette base, le calendrier ne peut pas exister.
+    "tzdata>=2024.2",
 ]
 
 [project.optional-dependencies]

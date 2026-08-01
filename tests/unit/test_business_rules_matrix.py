@@ -5,7 +5,7 @@ aux refus, aux audits, aux tests et au dashboard. Un identifiant n'a de valeur
 que s'il est **stable** : ces tests interdisent qu'il change, disparaisse ou
 se dédouble sans que la CI le voie.
 
-Trois domaines ont un registre exécutable ; la synchronisation document ↔ code
+Quatre domaines ont un registre exécutable ; la synchronisation document ↔ code
 est vérifiée dans les deux sens. FUND et SYSTEM sont documentaires : seule
 leur bonne formation est vérifiée.
 """
@@ -16,6 +16,7 @@ from typing import Final
 
 import pytest
 
+from engines.calendar.rules import ROUTINE_RULES
 from engines.risk.rules import RULES as RISK_RULES
 from engines.technical.rules import HARD_GATES
 from engines.technical.rules import RULES as TECH_RULES
@@ -28,10 +29,15 @@ INVENTORY: Final = (
     Path(__file__).resolve().parents[2] / "docs" / "architecture" / "source-documents.md"
 )
 
-DOMAINS: Final = ("FUND", "TECH", "RISK", "EXEC", "SYSTEM")
+DOMAINS: Final = ("FUND", "TECH", "RISK", "EXEC", "SYSTEM", "ROUTINE")
 
-#: Les trois domaines dont une implémentation applique les règles.
-EXECUTABLE: Final = {"RISK": RISK_RULES, "EXEC": EXEC_RULES, "TECH": TECH_RULES}
+#: Les quatre domaines dont une implémentation applique les règles.
+EXECUTABLE: Final = {
+    "RISK": RISK_RULES,
+    "EXEC": EXEC_RULES,
+    "TECH": TECH_RULES,
+    "ROUTINE": ROUTINE_RULES,
+}
 
 
 @pytest.fixture(scope="module")
@@ -46,7 +52,7 @@ def ids_in(content: str, domain: str) -> list[str]:
 
 class TestMatrixIntegrity:
     def test_every_domain_is_present_and_populated(self, matrix: str) -> None:
-        """Le critère de sortie de la phase 0 exige les cinq domaines."""
+        """Le critère de sortie de la phase 0 exige cinq domaines ; ROUTINE en ajoute un."""
         for domain in DOMAINS:
             assert ids_in(matrix, domain), f"aucune règle {domain} dans la matrice"
 
@@ -156,7 +162,7 @@ class TestSourceTraceability:
 
         assert drifted() == []
 
-    def test_the_inventory_lists_the_six_documents(self) -> None:
+    def test_the_inventory_lists_the_nine_documents(self) -> None:
         content = INVENTORY.read_text(encoding="utf-8")
 
         for name in (
@@ -166,5 +172,8 @@ class TestSourceTraceability:
             "HERMES_FOREX_MASTER_IMPLEMENTATION_SPEC.md",
             "HERMES_FOREX_PLAN_IMPLEMENTATION_DETAILLE.md",
             "HERMES_FOREX_FONCTIONNEMENT_COMPLET.md",
+            "ameliorations_daytrading.md",
+            "routine_quotidienne_daytrading.md",
+            "HERMES_FOREX_PLAN_ENRICHISSEMENT_DAYTRADING.md",
         ):
             assert name in content

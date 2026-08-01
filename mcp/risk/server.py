@@ -17,28 +17,57 @@ Trois garde-fous structurels, pas seulement documentaires :
 
 `calculate_position_size` ne prend pas d'equity en argument : elle vient de
 l'etat journalier (RISK-030). Un appelant ne peut pas gonfler une taille en
-declarant un capital fictif.
+declarant un capital fictif. Meme regle pour le regulateur statistique : la
+serie de R nets vient du depot des trades clos, jamais de l'appelant, sinon
+un echantillon choisi desserrerait la reduction de risque.
+
+Les trois outils du day trading (journee logique, regulateur, controles de
+session) suivent la meme discipline : ils **exposent** un etat deterministe et
+ne rendent aucun verdict. Une liste de motifs vide n'est pas une autorisation
+de trader — c'est l'absence de frein de session, et le budget, les verrous de
+journee et le sizing restent entiers.
 """
 
 from decimal import Decimal
 
 from pydantic import BaseModel
 
-from domain.models import RiskState
+from domain.clock import utc_now
+from domain.models import RiskRegulatorState, RiskState
+from engines.calendar import TradingCalendarService
+from engines.risk import (
+    SessionGateContext,
+    evaluate_regulator,
+    evaluate_session_gates,
+)
 from engines.risk import calculate_position_size as compute_size
 from engines.risk.state import remaining_budget, remaining_budget_pct
-from mcp.common import AccessLevel, Handler, MCPServer, Role, ToolError, ToolErrorCode, ToolSpec
-from mcp.common.ports import RiskReadPort
+from mcp.common import (
+    AccessLevel,
+    Handler,
+    MCPServer,
+    Role,
+    ToolError,
+    ToolErrorCode,
+    ToolSpec,
+    source_unavailable,
+)
+from mcp.common.ports import PerformanceReadPort, RiskReadPort, RoutineReadPort
 from mcp.risk.models import (
     DailyRisk,
     EvaluateTradeQuery,
+    MomentOnlyQuery,
     MomentQuery,
     PortfolioRisk,
+    RegulatorQuery,
     RemainingBudget,
     RiskVerdict,
+    SessionGateQuery,
+    SessionGateReport,
     SizingQuery,
     SizingResult,
     TradeSlots,
+    TradingDayState,
 )
 
 SERVER_NAME = "risk"
@@ -118,12 +147,47 @@ TOOLS: tuple[ToolSpec, ...] = (
         TradeSlots,
     ),
     _tool("get_risk_state", "Etat journalier complet du Risk Engine.", MomentQuery, RiskState),
+    _tool(
+        "get_trading_day_state",
+        "Journee logique, avancement de la routine et jalons horaires (entry lock, "
+        "pre-flat, flat obligatoire).",
+        MomentOnlyQuery,
+        TradingDayState,
+    ),
+    _tool(
+        "get_statistical_regulator",
+        "Etat du regulateur statistique et multiplicateur de risque associe. "
+        "Rien ne se conclut sous 30 trades.",
+        RegulatorQuery,
+        RiskRegulatorState,
+    ),
+    _tool(
+        "evaluate_session_gate",
+        "Verdict horaire du calendrier et freins de session. Une liste de motifs "
+        "vide ne vaut pas autorisation de trader.",
+        SessionGateQuery,
+        SessionGateReport,
+    ),
 )
 
 
-def build_risk_server(risk_port: RiskReadPort) -> MCPServer:
-    """Assemble le serveur au-dessus d'un port de lecture du Risk Engine."""
+def build_risk_server(
+    risk_port: RiskReadPort,
+    *,
+    routine_port: RoutineReadPort | None = None,
+    performance_port: PerformanceReadPort | None = None,
+    trading_calendar: TradingCalendarService | None = None,
+) -> MCPServer:
+    """Assemble le serveur au-dessus d'un port de lecture du Risk Engine.
+
+    Les deux ports supplementaires sont optionnels et refusent proprement quand
+    ils manquent : un deploiement qui ne les cable pas rend
+    `SOURCE_UNAVAILABLE` sur les outils concernes, jamais une journee par
+    defaut ni un regulateur repose sur un echantillon vide. Aucun des deux
+    n'ouvre le moindre chemin d'ecriture — ils ne portent que des lectures.
+    """
     config = risk_port.config
+    days = trading_calendar or TradingCalendarService()
 
     async def evaluate_trade(args: EvaluateTradeQuery) -> RiskVerdict:
         evaluation = await risk_port.evaluate(
@@ -210,6 +274,101 @@ def build_risk_server(risk_port: RiskReadPort) -> MCPServer:
     async def get_risk_state(args: MomentQuery) -> RiskState:
         return await risk_port.current_state(now=args.now)
 
+    async def get_trading_day_state(args: MomentOnlyQuery) -> TradingDayState:
+        if routine_port is None:
+            raise source_unavailable(
+                "journee de trading",
+                reason="aucun depot de journee n'est branche sur ce serveur",
+            )
+        at = args.at or utc_now()
+        trading_date = days.trading_day_id(at)
+        day = await routine_port.get_trading_day(trading_date)
+        if day is None:
+            # La journee est creee par le reset de 23h00. Son absence est un
+            # fait a remonter, pas une journee a fabriquer : sans elle, aucun
+            # compteur de risque ni aucune statistique n'a de rattachement.
+            raise ToolError(
+                ToolErrorCode.NOT_FOUND,
+                f"aucune journee de trading ouverte pour le {trading_date}",
+                details={"trading_date": trading_date.isoformat()},
+            )
+
+        routine = await routine_port.get_routine_state(trading_date)
+        warnings: list[str] = []
+        if routine is None:
+            warnings.append("ROUTINE_STATE_MISSING : la journee existe sans machine de routine")
+        boundary = days.next_boundary(at)
+        flat = days.flat_deadline(trading_date)
+        return TradingDayState(
+            at=at,
+            trading_day=day,
+            routine=routine,
+            phase=days.current_phase(at),
+            entry_lock_at=days.entry_lock(trading_date),
+            pre_flat_at=days.pre_flat(trading_date),
+            flat_deadline_at=flat,
+            seconds_to_flat=max(0, int((flat - at).total_seconds())),
+            friday_rule_active=days.is_friday_rule_active(at),
+            next_phase=boundary[0] if boundary is not None else None,
+            next_boundary_at=boundary[1] if boundary is not None else None,
+            warnings=tuple(warnings),
+        )
+
+    async def get_statistical_regulator(args: RegulatorQuery) -> RiskRegulatorState:
+        if performance_port is None:
+            raise source_unavailable(
+                "historique des R nets",
+                reason=(
+                    "aucun depot de trades clos n'est branche ; un echantillon vide "
+                    "serait lu comme « aucun trade », ce que personne n'a verifie"
+                ),
+            )
+        at = args.at or utc_now()
+        # La plus large des deux fenetres suffit : celle de 30 trades en est un
+        # suffixe. Lire au-dela n'ajouterait rien au verdict.
+        recent = await performance_port.recent_net_r(
+            limit=config.regulator_stopped_sample, as_of=at
+        )
+        return evaluate_regulator(
+            recent, trading_date=days.trading_day_id(at), at=at, config=config
+        )
+
+    async def evaluate_session_gate(args: SessionGateQuery) -> SessionGateReport:
+        at = args.at or utc_now()
+        gate = days.evaluate_entry_time(
+            args.pair,
+            at,
+            events=tuple(event.to_event() for event in args.events),
+            min_seconds_before_flat=config.min_seconds_before_flat,
+        )
+        context = SessionGateContext(
+            gate=gate,
+            liquidity_tier=args.liquidity_tier,
+            morning_brief_id=args.morning_brief_id,
+            watchlist_entry_id=args.watchlist_entry_id,
+            conditional_plan_id=args.conditional_plan_id,
+            critical_asian_event=args.critical_asian_event,
+            background_veto=args.background_veto,
+            triangulation=args.triangulation,
+            regulator=args.regulator,
+            min_seconds_before_entry_lock=config.min_seconds_before_entry_lock,
+            min_seconds_before_flat=config.min_seconds_before_flat,
+        )
+        warnings: list[str] = []
+        if not args.events:
+            warnings.append(
+                "BLACKOUT_NOT_VERIFIED : aucun evenement transmis, la fenetre de "
+                "silence n'a pas pu etre verifiee"
+            )
+        if args.liquidity_tier is None:
+            warnings.append("LIQUIDITY_TIER_UNKNOWN : tier absent, traite comme non tradable")
+        return SessionGateReport(
+            gate=gate,
+            session_reasons=evaluate_session_gates(context),
+            blackout_checked=bool(args.events),
+            warnings=tuple(warnings),
+        )
+
     handlers: dict[str, Handler] = {
         "evaluate_trade": evaluate_trade,
         "calculate_position_size": calculate_position_size,
@@ -218,5 +377,8 @@ def build_risk_server(risk_port: RiskReadPort) -> MCPServer:
         "get_portfolio_risk": get_portfolio_risk,
         "get_trade_slots": get_trade_slots,
         "get_risk_state": get_risk_state,
+        "get_trading_day_state": get_trading_day_state,
+        "get_statistical_regulator": get_statistical_regulator,
+        "evaluate_session_gate": evaluate_session_gate,
     }
     return MCPServer(SERVER_NAME, TOOLS, handlers)

@@ -6,6 +6,7 @@ est independante de la boucle d'entrees/sorties.
 
 import json
 
+from mcp.catalogue import CATALOGUE
 from mcp.common import PROTOCOL_VERSION, Role, StdioSession
 from tests.fixtures.mcp import build_harness
 
@@ -71,8 +72,13 @@ class TestTools:
         seen_by_hermes = await hermes.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
         seen_by_gateway = await gateway.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
 
+        # Le nombre exact suit le catalogue : le figer ici le ferait mentir a
+        # chaque outil ajoute. Ce qui compte est que la vue soit celle du
+        # serveur pour ce role, et rien d'autre.
         assert seen_by_hermes is not None
-        assert len(seen_by_hermes["result"]["tools"]) == 6
+        assert {tool["name"] for tool in seen_by_hermes["result"]["tools"]} == {
+            spec.name for spec in CATALOGUE.for_server("market-data")
+        }
         # Le Gateway ne voit aucun outil market-data (moindre privilege).
         assert seen_by_gateway is not None
         assert seen_by_gateway["result"]["tools"] == []

@@ -1,10 +1,10 @@
 # Matrice des règles métier
 
-> Livrable de la phase 0, étape 0.2 (PLAN §7). **Les cinq domaines sont
-> renseignés.** Les IDs sont stables et destinés à être cités dans les logs,
+> Livrable de la phase 0, étape 0.2 (PLAN §7), étendu par l'enrichissement
+> day trading. **Les six domaines sont renseignés.** Les IDs sont stables et destinés à être cités dans les logs,
 > les refus, les tests, les audits et le dashboard.
 
-Trois domaines disposent d'un **registre exécutable**, tenu synchronisé avec
+Quatre domaines disposent d'un **registre exécutable**, tenu synchronisé avec
 ce document par `tests/unit/test_business_rules_matrix.py` — un ID ajouté
 d'un côté et pas de l'autre fait échouer la CI :
 
@@ -13,6 +13,7 @@ d'un côté et pas de l'autre fait échouer la CI :
 | `RISK-xxx` | `engines/risk/rules.py` | Risk Engine (code) |
 | `EXEC-xxx` | `gateways/execution/rules.py` | Execution Gateway (code) |
 | `TECH-xxx` | `engines/technical/rules.py` | Technical Engine **et Hermes** |
+| `ROUTINE-xxx` | `engines/calendar/rules.py` | Calendrier, Risk Engine, Flat Manager |
 | `FUND-xxx` | — | Hermes et agents (phases 7-8) |
 | `SYSTEM-xxx` | — | transverse, plusieurs composants |
 
@@ -71,6 +72,29 @@ lui transmet.
 | RISK-028 | Reset journalier déterministe à heure fixe UTC ; positions ouvertes préservées | CONFIGURABLE | heure (Q-001) | sheet.md §4 |
 | RISK-029 | Toute clôture en gain compte pour le verrou, y compris une position héritée | HARD_GATE | non | sheet.md §14-15 |
 | RISK-030 | Le budget journalier n'augmente jamais en cours de journée (gains latents ignorés) | HARD_GATE | non | sheet.md §3 |
+
+**Ajouts de l'enrichissement day trading.** Ces règles ne remplacent aucune
+des précédentes : elles s'y ajoutent. Les plafonds de `sheet.md` §58 restent
+gelés à l'identique — ce qui change est le **risque final**, dérivé des
+plafonds de base par des multiplicateurs, et la **journée** sur laquelle les
+compteurs s'appuient.
+
+| ID | Règle | Type | Configurable | Source |
+|---|---|---|---|---|
+| RISK-033 | Session asiatique : risque plafonne a 0,5 % | HARD_GATE | non | PLAN-ENRICHISSEMENT §11.3 |
+| RISK-034 | Vendredi : risque de base reduit d'un cran (1,0 -> 0,75 -> 0,5 -> 0,5) | HARD_GATE | non | PLAN-ENRICHISSEMENT §11.4 |
+| RISK-035 | Biais de fond oppose : veto SOFT plafonne a 0,5 %, veto HARD refuse le trade | HARD_GATE | non | PLAN-ENRICHISSEMENT §11.5, §6.3 |
+| RISK-036 | Regulateur : 30 trades et borne superieure de l'IC bootstrap < 0 -> risque divise par 2 | CONFIGURABLE | oui | PLAN-ENRICHISSEMENT §11.6, §17.2 |
+| RISK-037 | Regulateur : 40 trades et borne superieure toujours < 0 -> arret et revue | CONFIGURABLE | oui | PLAN-ENRICHISSEMENT §11.6, §17.2 |
+| RISK-038 | Sous l'echantillon minimal, le regulateur reste NORMAL : aucune conclusion sur trop peu de trades | HARD_GATE | non | PLAN-ENRICHISSEMENT §17.2 |
+| RISK-039 | Le risque final garde sa valeur exacte (0,75 x 0,5 = 0,375 %) ; seule la taille de position est arrondie aux contraintes du broker | HARD_GATE | non | PLAN-ENRICHISSEMENT §11.6 |
+| RISK-040 | Passe l'echeance du flat, open_positions doit valoir 0 ; sinon FLAT_VIOLATION et kill switch | HARD_GATE | non | PLAN-ENRICHISSEMENT §11.8 |
+| RISK-041 | Onze controles de session evalues avant approbation ; tous les motifs de refus sont rendus, pas seulement le premier | HARD_GATE | non | PLAN-ENRICHISSEMENT §11.7 |
+| RISK-042 | Toute entree posterieure au Morning Brief cite morning_brief_id, watchlist_entry_id et conditional_plan_id ; seule exception, un evenement critique asiatique avant le brief | HARD_GATE | non | PLAN-ENRICHISSEMENT §7.8 |
+| RISK-043 | Tier de liquidite 3 exclu ; un tier inconnu est traite comme non tradable | HARD_GATE | non | PLAN-ENRICHISSEMENT §6.12 |
+| RISK-044 | Croix incoherente avec ses deux jambes -> refus | HARD_GATE | non | PLAN-ENRICHISSEMENT §6.11 |
+| RISK-045 | Tous les compteurs journaliers utilisent la journee logique du calendrier (23h00 Europe/Paris), jamais une heure UTC propre au moteur | HARD_GATE | non | PLAN-ENRICHISSEMENT §11.2 |
+| RISK-046 | Marge minimale exigee avant l'entry lock et avant le flat obligatoire | PENDING | à définir | PLAN-ENRICHISSEMENT §11.7, §14.1 |
 
 ### Hypothèses documentées (ambiguïtés du document source)
 
@@ -233,6 +257,60 @@ formalise une doit créer son registre (P0-006).
 | SYSTEM-028 | Ordre de priorité : sécurité > intégrité des données > Risk Engine > stratégies > traçabilité > autonomie > performance > coût | PRINCIPLE | — | MASTER §55 |
 | SYSTEM-029 | Ordre de résolution des conflits documentaires (sécurité > docs métier > MASTER > PLAN > local) | PRINCIPLE | — | PLAN §0 |
 | SYSTEM-030 | Ne jamais coder contre une API supposée : vérifier la version réellement installée | HARD_GATE | appliqué (phase 0) | MASTER §53 ; PLAN §8-9 |
+
+## ROUTINE — journée de trading day trading
+
+> Sources : `docs/strategie/routine_quotidienne_daytrading.md` (« routine »),
+> `docs/strategie/ameliorations_daytrading.md` (« ameliorations »),
+> `docs/implementation/HERMES_FOREX_PLAN_ENRICHISSEMENT_DAYTRADING.md` (« plan »).
+
+Sixième domaine, ajouté avec l'enrichissement day trading. Il existe parce que
+ces règles ne sont ni fondamentales, ni techniques, ni des plafonds de risque :
+ce sont des contraintes **d'horloge et de discipline**. Les ranger dans un
+domaine existant les rendrait introuvables — et une règle introuvable finit
+par être réécrite ailleurs, différemment.
+
+Registre exécutable : `engines/calendar/rules.py`, synchronisé avec ce tableau
+dans les deux sens par `tests/unit/test_business_rules_matrix.py`.
+
+| ID | Règle | Type | Configurable | Source |
+|---|---|---|---|---|
+| ROUTINE-001 | La journee de trading court de 23h00 Europe/Paris a 22h59:59 le lendemain | HARD_GATE | non | routine §23h00 ; plan §3.4 |
+| ROUTINE-002 | Les horaires se calculent avec le fuseau Europe/Paris, jamais un offset UTC fixe | HARD_GATE | non | plan §3.8 |
+| ROUTINE-003 | Une anomalie constatee au reset de 23h00 place la journee suivante en NO_TRADE par defaut | HARD_GATE | non | routine §23h00 |
+| ROUTINE-004 | Le Morning Brief est produit entre 07h00 et 08h00 et valide par Hermes avant Londres | HARD_GATE | non | routine §07h00 ; plan §7.2 |
+| ROUTINE-005 | La watchlist du jour contient 3 a 6 paires maximum | HARD_GATE | non | routine §07h00 point 7 ; plan §4.6 |
+| ROUTINE-006 | La watchlist ne change en journee que si un evenement majeur change le driver du jour | HARD_GATE | non | routine §07h00 ; plan §7.6 |
+| ROUTINE-007 | Toute entree posterieure a 08h00 cite son morning_brief_id, watchlist_entry_id et conditional_plan_id | HARD_GATE | non | plan §7.8 |
+| ROUTINE-008 | Aucune entree entre 08h00 et 09h00 : le premier mouvement de l'open est un piege | HARD_GATE | non | routine §08h00 ; plan §3.6 |
+| ROUTINE-009 | Fenetres d'entree EUR/GBP/CHF 09h00-17h30, USD/CAD 14h00-21h30, JPY/AUD/NZD 01h00-09h00 puis 09h00-17h00 | HARD_GATE | non | ameliorations §II.5 ; plan §3.7 |
+| ROUTINE-010 | Une paire n'est tradable que dans l'intersection des fenetres de ses deux devises, plus l'overlap 14h30-17h30 | HARD_GATE | non | plan §3.7 |
+| ROUTINE-011 | Aucune nouvelle entree apres 21h30 (entry lock global) | HARD_GATE | non | routine §21h30 ; plan §12.13 |
+| ROUTINE-012 | Flat obligatoire a 22h45 : toutes positions et ordres en attente fermes, sans exception | HARD_GATE | non | routine §21h30-22h45 ; plan §12.14 |
+| ROUTINE-013 | Le vendredi, entry lock a 17h00 et flat a 21h00 | HARD_GATE | non | routine §regles transversales ; plan §12.16 |
+| ROUTINE-014 | Le vendredi, le risque de base est reduit d'un cran (1,0 -> 0,75 -> 0,5 -> 0,5) | HARD_GATE | non | plan §11.4 |
+| ROUTINE-015 | Session asiatique : risque plafonne a 0,5 % et setups de qualite maximale uniquement | HARD_GATE | non | ameliorations §I.4 ; plan §11.3 |
+| ROUTINE-016 | Blackout autour de chaque publication : aucune entree sur les devises concernees, meme sur un setup parfait | HARD_GATE | non | ameliorations §I.2 ; plan §10.3 |
+| ROUTINE-017 | Le blackout se calcule depuis le timestamp reel du calendrier, jamais un horaire typique | HARD_GATE | non | plan §5.3, §10.2 |
+| ROUTINE-018 | Hermes ne trade jamais le spike : l'entree post-news se fait sur pullback ou retest | HARD_GATE | non | ameliorations §I.2 ; plan §10.1 |
+| ROUTINE-019 | Un jour de FOMC, aucune nouvelle entree USD apres 19h00 et aucune execution le soir meme | CONFIGURABLE | oui | routine §20h00-21h30 ; plan §10.7 |
+| ROUTINE-020 | Time stop : echeance = min(ouverture + 6-8 h, fin de session du setup, flat obligatoire) | CONFIGURABLE | oui | ameliorations §II.6 ; plan §14.1 |
+| ROUTINE-021 | Aucune prolongation d'une position au-dela du flat obligatoire | HARD_GATE | non | plan §14.2 |
+| ROUTINE-022 | A 23h00, open_positions doit valoir 0 ; sinon FLAT_VIOLATION et kill switch | HARD_GATE | non | plan §11.8 |
+| ROUTINE-023 | Les exotiques (tier 3) sont exclues : seuls les tiers 1 et 2 sont tradables | HARD_GATE | non | ameliorations §I.5a ; plan §6.12 |
+| ROUTINE-024 | Une croix incoherente avec ses deux jambes produit un warning fort ou un NO_TRADE | HARD_GATE | non | ameliorations §I.5b ; plan §6.11 |
+| ROUTINE-025 | Le biais de fond ne declenche jamais un trade : veto SOFT plafonne a 0,5 %, veto HARD refuse | HARD_GATE | non | ameliorations §I.3 ; plan §6.3 |
+| ROUTINE-026 | Le biais de fond est mis a jour hebdomadairement, jamais en cours de semaine | HARD_GATE | non | ameliorations §I.3 ; plan §17.5 |
+| ROUTINE-027 | Ecart de pricing sous le seuil (~10 pb) : NO_EDGE, score plafonne ou NO_TRADE | CONFIGURABLE | oui | ameliorations §I.6 ; plan §6.6 |
+| ROUTINE-028 | Regulateur statistique : esperance sur 30 trades significativement negative -> risque divise par 2 | CONFIGURABLE | oui | ameliorations §III.2 ; plan §17.2 |
+| ROUTINE-029 | Regulateur statistique : esperance sur 40 trades toujours negative -> arret et revue | CONFIGURABLE | oui | ameliorations §III.2 ; plan §17.2 |
+| ROUTINE-030 | Le risque final peut descendre a 0,25 % apres application des multiplicateurs | HARD_GATE | non | plan §11.6 |
+| ROUTINE-031 | Tout refus d'entree est journalise avec son code (NO_TRADE journalise) | HARD_GATE | non | routine §22h45 ; plan §4.9, §16.2 |
+| ROUTINE-032 | La revue hebdomadaire du vendredi met a jour le biais de fond et les statistiques segmentees | HARD_GATE | non | routine §variation hebdo ; plan §17.5 |
+| ROUTINE-033 | Une session ou une paire n'est coupee qu'apres un echantillon suffisant | PENDING | à définir | plan §17.4 |
+| ROUTINE-034 | Le range asiatique se calcule de 01h00 a 08h00 Paris et se finalise a 08h00 | HARD_GATE | non | ameliorations §II.2 ; plan §9.3 |
+| ROUTINE-035 | Le PDH/PDL se calcule sur la journee ouvree precedente, week-end saute | HARD_GATE | non | ameliorations §II.2 ; plan §9.2 |
+| ROUTINE-036 | Une donnee critique absente produit ANALYSIS_DEGRADED, jamais une valeur plausible | HARD_GATE | non | plan §5.6 |
 
 **Permissions d'outils.** Les règles d'accès MCP (MASTER §8, §41 ; PLAN §74)
 ne sont pas recopiées ici : elles sont **gelées sous forme exécutable** dans

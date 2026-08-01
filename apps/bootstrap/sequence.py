@@ -40,6 +40,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from domain.clock import utc_now
 from domain.enums import EventStatus, HealthState, RiskLockState, SetupState
 from domain.models import UtcDatetime
+from engines.calendar import TradingCalendarService
+from engines.risk import check_flat_compliance
 from gateways.execution import ReconciliationService
 from infrastructure.events import EventRepository
 from infrastructure.execution import ExecutionRepository
@@ -63,6 +65,7 @@ class StartupCheck(StrEnum):
     POSITIONS = "POSITIONS"
     ORDERS = "ORDERS"
     RISK_STATE = "RISK_STATE"
+    FLAT = "FLAT"
     WATCH_CONDITIONS = "WATCH_CONDITIONS"
     SETUPS = "SETUPS"
     PENDING_EVENTS = "PENDING_EVENTS"
@@ -192,6 +195,7 @@ class BootSequence:
         watch_conditions: WatchConditionRepository | None = None,
         setups: SetupRepository | None = None,
         events: EventRepository | None = None,
+        calendar: TradingCalendarService | None = None,
     ) -> None:
         self._risk = risk
         self._config = config or BootstrapConfig()
@@ -202,6 +206,7 @@ class BootSequence:
         self._watch_conditions = watch_conditions
         self._setups = setups
         self._events = events
+        self._calendar = calendar
 
     async def run(self, *, now: datetime | None = None) -> StartupReport:
         """Execute la sequence complete et rend son bilan."""
@@ -231,10 +236,14 @@ class BootSequence:
         async def setups() -> CheckReport:
             return await self._check_setups(started)
 
+        async def flat() -> CheckReport:
+            return await self._check_flat(started)
+
         checks: list[CheckReport] = [database]
         checks.append(await self._guarded(clock, StartupCheck.CLOCK))
         checks.extend(await self._check_broker_state(started))
         checks.append(await self._guarded(risk_state, StartupCheck.RISK_STATE))
+        checks.append(await self._guarded(flat, StartupCheck.FLAT))
         checks.append(
             await self._guarded(self._check_watch_conditions, StartupCheck.WATCH_CONDITIONS)
         )
@@ -453,6 +462,56 @@ class BootSequence:
             f"etat reconstruit ({state.lock_state.value})",
             observed,
         )
+
+    async def _check_flat(self, at: datetime) -> CheckReport:
+        """Le flat quotidien a-t-il ete respecte ? (ROUTINE-022, plan section 11.8)
+
+        Le flat obligatoire a supprime la notion de position heritee : passe
+        l'echeance du soir, l'inventaire doit etre vide. Une position qui a
+        survecu n'est pas un cas normal a reconcilier, c'est une violation —
+        d'ou `INCOHERENT`, donc kill switch.
+
+        La verification ne se declenche qu'**apres** l'echeance du jour : un
+        demarrage a 10h00 avec deux positions ouvertes est parfaitement sain,
+        et le dire violation rendrait tout redemarrage de journee impossible.
+        """
+        if self._calendar is None:
+            return _skipped(StartupCheck.FLAT, "aucun calendrier configure")
+        if self._executions is None:
+            return _skipped(StartupCheck.FLAT, "aucun depot d'execution configure")
+
+        trading_date = self._calendar.trading_day_id(at)
+        deadline = self._calendar.flat_deadline(trading_date)
+        open_positions = await self._executions.list_open_positions()
+        observed = {
+            "trading_date": trading_date.isoformat(),
+            "flat_deadline": deadline.isoformat(),
+            "open_positions": str(len(open_positions)),
+        }
+
+        violation = check_flat_compliance(
+            at=at,
+            trading_date=trading_date,
+            open_positions=len(open_positions),
+            calendar=self._calendar.config,
+        )
+        if violation is None and at < deadline:
+            return _ok(
+                StartupCheck.FLAT,
+                f"journee en cours, flat attendu a {deadline.isoformat()}",
+                observed,
+            )
+        if violation is not None:
+            return CheckReport(
+                check=StartupCheck.FLAT,
+                outcome=CheckOutcome.INCOHERENT,
+                detail=(
+                    f"{violation} : {len(open_positions)} position(s) ouverte(s) "
+                    f"apres l'echeance de {deadline.isoformat()}"
+                ),
+                observed=observed,
+            )
+        return _ok(StartupCheck.FLAT, "flat respecte, aucune position ouverte", observed)
 
     async def _check_watch_conditions(self) -> CheckReport:
         """Les WatchConditions vivent en base : les restaurer, c'est les relire."""

@@ -32,7 +32,13 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 from pydantic import BaseModel, ConfigDict
 
 from domain.clock import utc_now
-from domain.enums import DecisionType, Direction, OrderSide, SetupState
+from domain.enums import (
+    DecisionType,
+    Direction,
+    OrderSide,
+    SetupState,
+    TriangulationVerdict,
+)
 from domain.models import (
     CloseProposal,
     CloseRequest,
@@ -46,6 +52,7 @@ from domain.models import (
     TradeProposal,
     WatchCondition,
 )
+from engines.risk import AnalysisFacts
 from gateways.execution import ExecutionGateway
 from infrastructure.execution import ExecutionRepository
 from infrastructure.hermes import (
@@ -98,6 +105,29 @@ class PipelineResult(BaseModel):
     evaluation: RiskEvaluation | None = None
     execution: ExecutionResult | None = None
     watch_condition_ids: list[UUID] = []
+
+
+def _analysis_facts(decision: HermesDecision) -> AnalysisFacts:
+    """Faits d'analyse que la base ne contient pas, tels que Hermes les declare.
+
+    Ce qui passe par ici est volontairement minuscule : la devise porteuse du
+    mouvement, la session et le type du setup, le verdict de triangulation.
+    Ces quatre faits naissent du rapport qui vient d'etre produit et n'ont de
+    trace nulle part ailleurs.
+
+    Tout le reste des controles de session — appartenance a la watchlist, plan
+    conditionnel, tier de liquidite, veto de fond, statut de la journee, phase,
+    fenetre, blackout, temps restant avant l'entry lock et le flat — est relu
+    en base ou recalcule par le Risk Engine, qui **ecrase** ce qui viendrait
+    d'ici (plan §11.7). Le type `AnalysisFacts` rend cette asymetrie
+    structurelle : il n'a aucun champ capable de desserrer une porte.
+    """
+    return AnalysisFacts(
+        driver_currency=decision.driver_currency,
+        setup_session=decision.setup_session,
+        setup_type=decision.setup_type,
+        triangulation=decision.triangulation or TriangulationVerdict.UNKNOWN,
+    )
 
 
 class DecisionPipeline:
@@ -241,8 +271,14 @@ class DecisionPipeline:
         )
 
         # 4. Veto du Risk Engine. Le R/R declare par Hermes n'est jamais lu ;
-        #    le moteur recalcule tout (RISK-010).
-        evaluation = await self._risk.evaluate(proposal, instrument=instrument, now=at)
+        #    le moteur recalcule tout (RISK-010), y compris les controles de
+        #    session, qu'il relit en base plutot que de les croire sur parole.
+        evaluation = await self._risk.evaluate(
+            proposal,
+            instrument=instrument,
+            now=at,
+            analysis=_analysis_facts(decision),
+        )
         if not evaluation.approved or evaluation.approval is None:
             await self._transition_setup(decision, SetupState.RISK_REJECTED)
             detail = f"{evaluation.reason} [{', '.join(evaluation.failed_rules)}]"

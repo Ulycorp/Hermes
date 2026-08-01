@@ -1,16 +1,23 @@
 """Macro Data MCP (MASTER section 8.2, PLAN section 69).
 
-Neuf outils en lecture seule, tous **point-in-time** : chaque appel porte une
+Treize outils en lecture seule, tous **point-in-time** : chaque appel porte une
 barriere `as_of` et chaque reponse porte sa `DataProvenance` (source,
 published_at, effective_at, retrieved_at, revision). C'est l'invariant 10
 applique a la macro — un backtest doit voir le millesime connu a l'instant
 simule, pas la valeur revisee.
 
+Les quatre derniers outils (rendement 2 ans, repricing de courbes, pricing de
+politique monetaire, calendrier tiere) servent le day trading : ils repondent
+aux questions « le marche obligataire confirme-t-il ce que fait le prix ? » et
+« que reste-t-il a pricer ? ». Le calendrier alimente en plus les fenetres de
+silence, dont depend le hard gate de blackout.
+
 Etat reel : **aucune source n'est branchee** (`NullMacroDataProvider`). Tous
 les outils repondent `SOURCE_UNAVAILABLE`. C'est volontaire — voir
 `infrastructure/macro_data/provider.py` : un consensus invente deviendrait
-une these de trade. Le contrat existe pour que la source, le jour ou elle
-sera choisie, se branche sans toucher aux agents (backlog P6-005).
+une these de trade, et un rendement 2 ans invente deviendrait une fausse
+confirmation. Le contrat existe pour que la source, le jour ou elle sera
+choisie, se branche sans toucher aux agents (backlog P6-005).
 """
 
 from datetime import datetime, timedelta
@@ -30,13 +37,21 @@ from mcp.macro_data.models import (
     CalendarQuery,
     CalendarWindow,
     CentralBankQuery,
+    EventCalendarQuery,
+    EventCalendarWindow,
+    PolicyPricing,
+    PolicyPricingQuery,
     RateCurve,
     RateQuery,
+    RateRepricing,
+    RateRepricingQuery,
     ReleaseField,
     ReleaseQuery,
     ReleaseValue,
     SeriesQuery,
     SeriesWindow,
+    TwoYearYield,
+    TwoYearYieldQuery,
 )
 
 SERVER_NAME = "macro-data"
@@ -125,6 +140,34 @@ TOOLS: tuple[ToolSpec, ...] = (
         "Serie macroeconomique sur un intervalle, en millesime point-in-time.",
         SeriesQuery,
         SeriesWindow,
+    ),
+    _spec(
+        "get_two_year_yield",
+        "Rendement souverain 2 ans d'une devise et son deplacement. "
+        "Aucune source de taux n'est branchee.",
+        TwoYearYieldQuery,
+        TwoYearYield,
+    ),
+    _spec(
+        "get_rate_repricing",
+        "Deplacement des courbes de taux par devise sur une fenetre. "
+        "Aucune source de taux n'est branchee.",
+        RateRepricingQuery,
+        RateRepricing,
+    ),
+    _spec(
+        "get_policy_pricing",
+        "Trajectoire de politique monetaire pricee par le marche. "
+        "Aucune source de taux n'est branchee.",
+        PolicyPricingQuery,
+        PolicyPricing,
+    ),
+    _spec(
+        "get_event_calendar",
+        "Publications datees et tierees, dans la forme attendue par les blackouts. "
+        "Aucune source de calendrier n'est branchee.",
+        EventCalendarQuery,
+        EventCalendarWindow,
     ),
 )
 
@@ -217,6 +260,19 @@ def build_macro_data_server(provider: MacroDataProvider) -> MCPServer:
             raise _no_source(exc) from exc
         return SeriesWindow(series_id=args.series_id, as_of=as_of, points=points)
 
+    async def get_two_year_yield(args: TwoYearYieldQuery) -> TwoYearYield:
+        raise _unwired(f"rendement 2 ans {args.currency}")
+
+    async def get_rate_repricing(args: RateRepricingQuery) -> RateRepricing:
+        scope = ", ".join(args.currencies) if args.currencies else "toutes devises"
+        raise _unwired(f"repricing de taux ({scope})")
+
+    async def get_policy_pricing(args: PolicyPricingQuery) -> PolicyPricing:
+        raise _unwired(f"pricing de politique monetaire {args.currency}")
+
+    async def get_event_calendar(args: EventCalendarQuery) -> EventCalendarWindow:
+        raise _unwired(f"calendrier d'evenements du {args.start.date()} au {args.end.date()}")
+
     handlers: dict[str, Handler] = {
         "get_economic_calendar": get_economic_calendar,
         "get_release": get_release,
@@ -227,6 +283,10 @@ def build_macro_data_server(provider: MacroDataProvider) -> MCPServer:
         "get_rate_data": get_rate_data,
         "get_central_bank_data": get_central_bank_data,
         "get_macro_series": get_macro_series,
+        "get_two_year_yield": get_two_year_yield,
+        "get_rate_repricing": get_rate_repricing,
+        "get_policy_pricing": get_policy_pricing,
+        "get_event_calendar": get_event_calendar,
     }
     return MCPServer(SERVER_NAME, TOOLS, handlers)
 
@@ -237,5 +297,29 @@ def _no_source(exc: MacroSourceUnavailable) -> Exception:
         reason=(
             "aucune source macro n'est branchee ; le contrat existe, "
             "l'alimentation reste a choisir (backlog P6-005)"
+        ),
+    )
+
+
+def _unwired(capability: str) -> Exception:
+    """Capacite pour laquelle il n'existe meme pas de methode de fournisseur.
+
+    Les neuf outils historiques passent par `MacroDataProvider`, dont
+    l'implementation nulle refuse. Les quatre capacites taux et calendrier
+    n'ont pas encore de methode du tout : le refus est donc prononce ici, au
+    plus pres de l'outil. La difference est invisible de l'appelant — meme
+    code, meme absence de valeur inventee — et disparaitra le jour ou une
+    source sera choisie.
+
+    Fabriquer un rendement 2 ans plausible serait la faute la plus couteuse du
+    systeme : la strategie s'en sert precisement pour detecter qu'elle a mal
+    interprete une publication.
+    """
+    return source_unavailable(
+        capability,
+        reason=(
+            "aucune source de taux ni de calendrier macro n'est branchee ; "
+            "le contrat existe pour que la source se branche sans toucher aux "
+            "agents (backlog P6-005)"
         ),
     )

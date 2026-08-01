@@ -6,13 +6,19 @@ de comportement observable incremente la version du module concerne.
 
 from typing import Final
 
-RISK_ENGINE_VERSION: Final = "1.0.0"
+RISK_ENGINE_VERSION: Final = "1.1.0"
 
 ALGORITHM_VERSIONS: Final[dict[str, str]] = {
-    "state": "1.0.0",
+    # 1.1.0 : la journee de trading est celle du calendrier (23h00 Paris) et
+    # non plus une heure UTC fixe ; ajout du controle de flat au reset.
+    "state": "1.1.0",
     "classifier": "1.0.0",
     "sizing": "1.0.0",
-    "evaluation": "1.0.0",
+    # 1.1.0 : controles de session et risque final quantifie sur quatre paliers.
+    "evaluation": "1.1.0",
+    "multipliers": "1.0.0",
+    "regulator": "1.0.0",
+    "gates": "1.0.0",
 }
 
 

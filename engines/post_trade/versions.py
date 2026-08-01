@@ -8,12 +8,17 @@ plusieurs mois n'aurait pas de sens.
 
 from typing import Final
 
-POST_TRADE_ENGINE_VERSION: Final = "1.0.0"
+#: 1.1.0 : ajout du journal des NO_TRADE et de la revue de plan quotidienne
+#: (plan §16.2 et §16.3). Les algorithmes existants sont inchanges — leurs
+#: versions individuelles restent donc a 1.0.0.
+POST_TRADE_ENGINE_VERSION: Final = "1.1.0"
 
 ALGORITHM_VERSIONS: Final[dict[str, str]] = {
     "timeline": "1.0.0",
     "price_path": "1.0.0",
     "markdown": "1.0.0",
+    "no_trade_journal": "1.0.0",
+    "plan_review": "1.0.0",
 }
 
 

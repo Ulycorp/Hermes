@@ -197,5 +197,18 @@ services:
     healthcheck:
       disable: true
 
+  # Quatrieme processus de fond, ajoute par l'enrichissement day trading : il
+  # fait avancer la journee logique de 23h00 a 23h00 (heure de Paris) et
+  # declenche les travaux de chaque jalon — reset, sentinelle asiatique,
+  # Morning Brief, entry lock, time stop, flat, journal, revue hebdomadaire.
+  daily-routine:
+    <<: *app
+    environment:
+      <<: *app-env
+      HERMES_SERVICE_NAME: daily-routine
+    command: ["python", "-m", "apps.daily_routine"]
+    healthcheck:
+      disable: true
+
 volumes:
   postgres_data:

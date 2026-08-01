@@ -137,6 +137,39 @@ Statuts : `OPEN`, `IN_PROGRESS`, `DONE`, `DROPPED`.
 | P15-007 | basse | 15 | — | `MemoryDenyWriteExecute` retiré des unités systemd : durcissement réel mais non vérifiable ici, connu pour interagir avec certaines extensions C. À valider sur le VPS puis réintroduire. | OPEN |
 | P15-008 | moyenne | 16 | P5-006, P7-001 | Aucune rotation de secrets automatisée (MASTER §50 : « secret rotation ») : procédure manuelle documentée au runbook. | OPEN |
 
+## Enrichissement day trading — dette résiduelle
+
+**Règle de tri** (posée par le propriétaire) : *« toute dette touchant au
+risque, aux hard gates, à l'exécution, au flat, à l'idempotence ou à la
+cohérence du portefeuille doit être résolue avant de déclarer l'implémentation
+terminée »*. La colonne `Tri` applique cette règle littéralement — elle ne
+mesure pas la gêne, elle répond à une seule question : cette dette touche-t-elle
+l'une des six catégories ?
+
+- **BLOQUANT** — touche l'une des six. Résolu avant clôture, sans exception.
+- **IMPORTANT** — dégrade une décision ou une mesure sans jamais laisser passer
+  un trade qui aurait dû être refusé.
+- **NON_BLOQUANT** — confort, traçabilité, ou limitation assumée et documentée.
+
+Trois entrées étaient BLOQUANTES ; les trois sont résolues. Aucune dette
+ouverte ne touche plus le risque, les hard gates, l'exécution, le flat,
+l'idempotence ou la cohérence du portefeuille.
+
+| ID | Tri | Prio | Phase | Dépendance | Raison | Statut |
+|---|---|---|---|---|---|---|
+| PE-001 | IMPORTANT | **haute** | enrichissement | P6-005 | **Taux 2 ans et repricing overnight** : aucune source. Le pricing gap (§6.6), la lecture post-news (§10.5) et la contradiction prix/taux restent dégradés. Les quatre outils macro ajoutés répondent `SOURCE_UNAVAILABLE`. | OPEN |
+| PE-002 | **BLOQUANT** | **haute** | enrichissement | — | **Contexte métier de session non câblé** : les contrôles de watchlist, plan conditionnel, tier de liquidité, veto de fond, régulateur et statut de journée restaient « visibles mais non évaluables ». **Résolu** : `RiskService` relit ces faits en base (`PersistedSessionContext`) et les applique **par-dessus** ce que l'appelant transmet ; le pipeline ne transmet plus que des `AnalysisFacts`, dont aucun champ ne peut desserrer une porte ; la qualité A+ est recalculée par le moteur ; sans source branchée, l'évaluation **refuse** au lieu de s'abstenir. | RÉSOLU |
+| PE-003 | NON_BLOQUANT | moyenne | enrichissement | — | **Tick volume** : le modèle `Candle` n'a qu'un champ `volume`, de fiabilité non établie. Le VWAP répond `VWAP_UNAVAILABLE` plutôt que de calculer sur rien (§9.6). Fiabilité à qualifier avec le connecteur broker. | OPEN |
+| PE-004 | IMPORTANT | moyenne | enrichissement | — | **Seuils initiaux sans source chiffrée** : demi-vies 36 h / 168 h, pricing gap 10 pb, amplitude minimale de réaction, tolérance de retest, buffer de stop, seuils d'alerte marché, `MIN_SEGMENT_SAMPLE=30`. Tous configurables, tous à calibrer par backtest. | OPEN |
+| PE-005 | NON_BLOQUANT | moyenne | enrichissement | PE-004 | **Estimateur d'intervalle non injecté** : sans lui, `is_cuttable` reste faux et la revue hebdomadaire ne coupe aucune session, paire ou setup. Délibéré — l'absence de mesure ne doit pas autoriser une décision durable. | OPEN |
+| PE-006 | **BLOQUANT** | moyenne | enrichissement | — | **13 champs de contexte post-trade perdus à l'écriture** : présents dans `TradeFeatures`, absents de `trade_features`. `by_weekday` segmentait donc sur un `day_of_week` toujours nul — statistiques d'apparence normale, segmentation entièrement `UNKNOWN`, et le régulateur mesure sur ces statistiques. **Résolu** : colonnes réelles (migration `0015`), mapping aller-retour, test de non-régression. | RÉSOLU |
+| PE-007 | **BLOQUANT** | basse | enrichissement | — | **Trois implémentations du contrôle de flat**, divergentes sur le seuil, l'ancrage et la source. Le seuil surtout : `check_flat_compliance` comparait à la fin de la journée logique (23h00) au lieu de l'échéance du flat (22h45) — quinze minutes pendant lesquelles une position ouverte violait le flat obligatoire tout en passant le contrôle. **Résolu** : une seule implémentation, journée vérifiée passée en paramètre, démarrage et reset y sont routés. | RÉSOLU |
+| PE-008 | NON_BLOQUANT | basse | enrichissement | — | Les identifiants `ROUTINE-xxx` cités dans les skills ne sont pas vérifiés par `tests/unit/test_hermes_assets.py` : sa regex ignore ce domaine. Les 10 nouveaux skills ne figurent pas non plus dans `REQUIRED_SKILLS`. | OPEN |
+| PE-009 | NON_BLOQUANT | basse | enrichissement | — | `WeeklyReview.decisions` ne porte que des enums, sans cible : la revue peut dire `DISABLE_PAIR` sans dire laquelle. `cuttable_segments()` rend les noms, mais l'information n'est pas dans le contrat persisté. | OPEN |
+| PE-010 | NON_BLOQUANT | moyenne | enrichissement | P5-006 | La routine tourne en mode dégradé assumé : sondes de santé broker, spread et réconciliation à `None`, donc la journée ne s'ouvre jamais en `OPEN`. C'est le comportement voulu tant que le connecteur manque. | OPEN |
+| PE-011 | IMPORTANT | basse | enrichissement | — | `first_vs_second_trade` ordonne par `closed_at` faute d'instant d'entrée dans `TradeFeatures` : deux positions qui se chevauchent peuvent être rangées dans le mauvais ordre. | OPEN |
+| PE-012 | NON_BLOQUANT | basse | enrichissement | — | `pair_window_mode` : l'union est retenue (D-02), l'intersection reste configurable. Seule la mesure tranchera lequel est le bon. | OPEN |
+
 ## Points métier à trancher (identifiés à la lecture des documents)
 
 | ID | Prio | Phase | Dépendance | Raison | Statut |

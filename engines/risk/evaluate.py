@@ -4,10 +4,12 @@ Fonction pure : (etat, proposition, contexte, config, as_of) -> RiskEvaluation.
 Elle ne reserve rien et ne mute rien : la reservation a lieu au placement de
 l'ordre (sheet §30), applique par les transitions de `state.py`.
 
-Ordre de priorite des motifs (sheet §39, complete par les gardes du PLAN) :
+Ordre de priorite des motifs (sheet §39, complete par les gardes du PLAN et
+par les controles de session du plan enrichissement §11.7) :
 
      0. coherence de l'etat (sheet §57)          -> STATE_MISMATCH
      1. verrous de journee (win / pertes / kill) -> DAILY_LOCKED_*
+     1b. controles de session (§11.7)            -> WINDOW_CLOSED / BLACKOUT / ...
      2. nombre de nouveaux trades                -> MAX_NEW_TRADES_REACHED
      3. positions ouvertes                       -> MAX_OPEN_POSITIONS_REACHED
      4. budget journalier restant                -> DAILY_RISK_BUDGET_EXHAUSTED
@@ -18,18 +20,30 @@ Ordre de priorite des motifs (sheet §39, complete par les gardes du PLAN) :
      9. validite (peremption, fraicheur)         -> PROPOSAL_EXPIRED / STALE_DATA
     10. geometrie + R/R recalcule                -> INVALID_GEOMETRY / RR_BELOW_MINIMUM
     11. qualite du setup                         -> QUALITY_*
+    11b. risque final apres multiplicateurs      -> FINAL_RISK_BELOW_MINIMUM
     12. sizing                                   -> SIZE_BELOW_MINIMUM / ...
     13. autorisation finale
 
 Toutes les verifications sont evaluees et rapportees (audit complet) ; le
 motif principal est le premier echec dans cet ordre. Le R/R declare par la
 proposition n'est **jamais lu** : le moteur recalcule le sien (RISK-010).
+
+Le contexte de session est **optionnel** : sans lui, l'evaluation se limite
+aux regles de sheet.md, et le niveau de risque reste un palier de base. Avec
+lui, les crans, plafonds et multiplicateurs de §11.3-§11.6 s'appliquent et
+peuvent descendre le risque final a 0,25 % — ou l'annuler.
 """
 
 from datetime import datetime
 from decimal import Decimal
 
-from domain.enums import Direction, RiskLockState
+from domain.enums import (
+    Direction,
+    NoTradeReason,
+    RegulatorState,
+    RiskLockState,
+    VetoStrength,
+)
 from domain.models import (
     InstrumentMetadata,
     Money,
@@ -42,6 +56,8 @@ from domain.models import (
 from engines.portfolio import ExposureLeg, net_currency_exposure
 from engines.risk.classifier import classify_risk_pct, combined_quality_score
 from engines.risk.config import RiskEngineConfig
+from engines.risk.gates import SessionGateContext, evaluate_session_gates
+from engines.risk.multipliers import final_risk_pct
 from engines.risk.sizing import calculate_position_size
 from engines.risk.state import remaining_budget_pct, resolve_lock
 from engines.risk.versions import RISK_ENGINE_VERSION, algorithm_version
@@ -71,8 +87,25 @@ CODE_TO_RULE: dict[str, str] = {
     "RR_BELOW_MINIMUM": "RISK-010",
     "QUALITY_INPUT_MISSING": "RISK-022",
     "QUALITY_BELOW_MINIMUM": "RISK-022",
+    "FINAL_RISK_BELOW_MINIMUM": "RISK-039",
     "INSTRUMENT_METADATA_MISSING": "RISK-011",
     "SIZING_FAILED": "RISK-011",
+    # Controles de session (§11.7) : les codes sont les valeurs de
+    # `NoTradeReason`, pour qu'un refus porte le meme vocabulaire dans le
+    # Risk Engine, dans le journal de NO_TRADE et dans les statistiques.
+    NoTradeReason.WINDOW_CLOSED.value: "RISK-041",
+    NoTradeReason.BLACKOUT.value: "RISK-041",
+    NoTradeReason.NO_EDGE.value: "RISK-041",
+    NoTradeReason.RANGE_REGIME.value: "RISK-041",
+    NoTradeReason.NO_CONFIRMATION.value: "RISK-041",
+    NoTradeReason.TIME_TO_FLAT_INSUFFICIENT.value: "RISK-046",
+    NoTradeReason.LIQUIDITY_TIER.value: "RISK-043",
+    NoTradeReason.NOT_IN_WATCHLIST.value: "RISK-042",
+    NoTradeReason.BACKGROUND_VETO.value: "RISK-035",
+    NoTradeReason.CROSS_INCOHERENT.value: "RISK-044",
+    NoTradeReason.RISK_LOCK.value: "RISK-037",
+    NoTradeReason.RR_TOO_LOW.value: "RISK-010",
+    NoTradeReason.STOP_TOO_LARGE.value: "RISK-011",
 }
 
 
@@ -109,8 +142,15 @@ def evaluate_trade(
     as_of: datetime,
     portfolio: PortfolioContext | None = None,
     instrument: InstrumentMetadata | None = None,
+    session_context: SessionGateContext | None = None,
 ) -> RiskEvaluation:
-    """Evalue une proposition et rend APPROVED/REJECTED avec l'audit complet."""
+    """Evalue une proposition et rend APPROVED/REJECTED avec l'audit complet.
+
+    `session_context` porte les controles de session du plan enrichissement
+    §11.7, deja calcules par leurs proprietaires. Absent, les controles sont
+    rapportes `None` (non evaluables) plutot que `True` : l'evaluation ne
+    pretend jamais avoir verifie une horloge qu'on ne lui a pas donnee.
+    """
     checks: dict[str, bool | None] = {}
     failures: list[str] = []
 
@@ -138,6 +178,17 @@ def evaluate_trade(
         check("daily_lock", False, "DAILY_LOCKED_TWO_LOSSES")
     else:
         check("daily_lock", True)
+
+    # ------------------------------------------------------------------- 1b
+    # Controles de session (§11.7). Ils rendent **tous** leurs motifs : chacun
+    # devient un code de refus a part entiere, pour que le journal de NO_TRADE
+    # sache lequel des onze controles a ferme la porte.
+    if session_context is None:
+        check("session_gates", None)
+    else:
+        session_reasons = evaluate_session_gates(session_context)
+        check("session_gates", not session_reasons)
+        failures.extend(reason.value for reason in session_reasons)
 
     # ------------------------------------------------------------------ 2-4
     check(
@@ -183,11 +234,39 @@ def evaluate_trade(
     if geometry_valid and computed_rr is not None:
         classified = classify_risk_pct(proposal, computed_rr=computed_rr, config=config)
     budget_ceiling = _floor_to_allowed(remaining_pct, config)
+    base_pct: Decimal | None = None
     final_pct: Decimal | None = None
     if classified is not None and budget_ceiling is not None:
-        # Le budget restant plafonne le niveau, sans jamais creer de niveau
-        # intermediaire (sheet §20 : « maximum 1 % »).
-        final_pct = min(classified, budget_ceiling)
+        # Le budget restant plafonne le palier de base, sans jamais creer de
+        # niveau intermediaire (sheet §20 : « maximum 1 % »).
+        base_pct = min(classified, budget_ceiling)
+        final_pct = base_pct
+
+    if base_pct is None or session_context is None:
+        # Sans contexte de session, aucun cran ni multiplicateur ne s'applique :
+        # le risque reste celui de sheet.md, et le controle est non evaluable.
+        check("final_risk_level", None)
+    else:
+        final_pct = final_risk_pct(
+            base_pct,
+            session=session_context.session,
+            is_friday=session_context.is_friday,
+            veto=session_context.background_veto,
+            regulator=session_context.regulator,
+            config=config,
+        )
+        if final_pct is not None:
+            check("final_risk_level", True)
+        elif (
+            session_context.background_veto is VetoStrength.HARD
+            or session_context.regulator is RegulatorState.STOPPED_REVIEW
+        ):
+            # Ces deux refus portent deja leur motif propre (BACKGROUND_VETO,
+            # RISK_LOCK). Y ajouter « risque final trop bas » ferait croire a
+            # un probleme d'echelle la ou il y a un refus qualitatif.
+            check("final_risk_level", False)
+        else:
+            check("final_risk_level", False, "FINAL_RISK_BELOW_MINIMUM")
 
     # ------------------------------------------------------------------ 5-6
     if config.max_portfolio_risk_pct is None or portfolio is None:
@@ -317,12 +396,30 @@ def evaluate_trade(
     )
 
 
-#: Ordre de priorite des motifs (sheet §39 + gardes PLAN).
+#: Ordre de priorite des motifs (sheet §39 + gardes PLAN + §11.7).
+#:
+#: Les controles de session viennent juste apres les verrous de journee et
+#: avant les compteurs : quand l'horloge, la liquidite ou la discipline de
+#: watchlist interdisent d'entrer, le nombre de slots restants ne dit rien
+#: d'utile a qui lit le refus.
 _PRIORITY = [
     "STATE_MISMATCH",
     "KILL_SWITCH_ENGAGED",
     "DAILY_LOCKED_WIN",
     "DAILY_LOCKED_TWO_LOSSES",
+    NoTradeReason.RISK_LOCK.value,
+    NoTradeReason.WINDOW_CLOSED.value,
+    NoTradeReason.BLACKOUT.value,
+    NoTradeReason.LIQUIDITY_TIER.value,
+    NoTradeReason.NOT_IN_WATCHLIST.value,
+    NoTradeReason.TIME_TO_FLAT_INSUFFICIENT.value,
+    NoTradeReason.BACKGROUND_VETO.value,
+    NoTradeReason.CROSS_INCOHERENT.value,
+    NoTradeReason.NO_EDGE.value,
+    NoTradeReason.RANGE_REGIME.value,
+    NoTradeReason.NO_CONFIRMATION.value,
+    NoTradeReason.RR_TOO_LOW.value,
+    NoTradeReason.STOP_TOO_LARGE.value,
     "MAX_NEW_TRADES_REACHED",
     "MAX_OPEN_POSITIONS_REACHED",
     "DAILY_RISK_BUDGET_EXHAUSTED",
@@ -336,6 +433,7 @@ _PRIORITY = [
     "RR_BELOW_MINIMUM",
     "QUALITY_INPUT_MISSING",
     "QUALITY_BELOW_MINIMUM",
+    "FINAL_RISK_BELOW_MINIMUM",
     "INSTRUMENT_METADATA_MISSING",
     "SIZING_FAILED",
 ]

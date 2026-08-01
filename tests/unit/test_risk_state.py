@@ -1,12 +1,13 @@
 """Machine a etats journaliere (PLAN sections 46-48, 55-56 ; sheet §4, §14-25)."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 from decimal import Decimal
 
 import pytest
 
 from domain.enums import RiskLockState
 from domain.models import Money
+from engines.calendar import TradingCalendarConfig
 from engines.risk import (
     RiskEngineConfig,
     business_date_for,
@@ -37,23 +38,67 @@ def money(amount: str | int) -> Money:
 
 
 class TestBusinessDate:
-    def test_midnight_reset_uses_calendar_date(self) -> None:
-        assert business_date_for(datetime(2026, 8, 3, 23, 59, tzinfo=UTC), config=CONFIG) == date(
+    """La journee court de 23h00 a 23h00 **heure de Paris** (ROUTINE-001).
+
+    C'est le changement le plus structurant de l'enrichissement day trading :
+    les compteurs ne suivent plus la date UTC mais la journee du trader, celle
+    qui se termine a la cloture de New York.
+    """
+
+    def test_the_day_runs_from_paris_eleven_pm(self) -> None:
+        # 3 aout, ete : 23h00 Paris = 21:00 UTC.
+        assert business_date_for(datetime(2026, 8, 3, 20, 59, tzinfo=UTC), config=CONFIG) == date(
             2026, 8, 3
         )
-        assert business_date_for(datetime(2026, 8, 4, 0, 0, tzinfo=UTC), config=CONFIG) == date(
+        assert business_date_for(datetime(2026, 8, 3, 21, 0, tzinfo=UTC), config=CONFIG) == date(
             2026, 8, 4
         )
 
-    def test_custom_reset_hour_shifts_the_day(self) -> None:
-        config = RiskEngineConfig(daily_reset_hour_utc=22)
+    def test_the_boundary_follows_daylight_saving(self) -> None:
+        """Le meme instant UTC ne tombe pas dans la meme journee selon la saison.
 
-        # 21:59 UTC appartient encore a la veille ; 22:00 ouvre le jour meme.
-        assert business_date_for(datetime(2026, 8, 3, 21, 59, tzinfo=UTC), config=config) == date(
-            2026, 8, 2
+        22:00 UTC ouvre la journee suivante en hiver (23h00 Paris) mais
+        appartient encore a la journee en cours en ete (minuit passe). Un
+        offset UTC fixe se tromperait de journee la moitie de l'annee.
+        """
+        assert business_date_for(datetime(2026, 1, 15, 22, 0, tzinfo=UTC), config=CONFIG) == date(
+            2026, 1, 16
         )
-        assert business_date_for(datetime(2026, 8, 3, 22, 0, tzinfo=UTC), config=config) == date(
+        assert business_date_for(datetime(2026, 7, 15, 22, 0, tzinfo=UTC), config=CONFIG) == date(
+            2026, 7, 16
+        )
+        # 21:00 UTC : deja le lendemain en ete, encore la veille en hiver.
+        assert business_date_for(datetime(2026, 7, 15, 21, 0, tzinfo=UTC), config=CONFIG) == date(
+            2026, 7, 16
+        )
+        assert business_date_for(datetime(2026, 1, 15, 21, 0, tzinfo=UTC), config=CONFIG) == date(
+            2026, 1, 15
+        )
+
+    def test_the_reset_hour_comes_from_the_calendar(self) -> None:
+        """Le Risk Engine ne calcule plus aucun horaire lui-meme (section 3.10)."""
+        # Le calendrier refuse un reset deplace seul : les jalons de fin de
+        # journee doivent rester ordonnes. On decale la journee entiere.
+        config = RiskEngineConfig(
+            calendar=TradingCalendarConfig(
+                trading_day_reset=time(20, 0),
+                global_entry_lock=time(17, 0),
+                pre_flat_reconciliation=time(18, 30),
+                mandatory_flat=time(19, 0),
+                flat_verification=time(19, 5),
+                journal_start=time(19, 0),
+                friday_entry_lock=time(15, 0),
+                friday_pre_flat_reconciliation=time(17, 30),
+                friday_flat=time(18, 0),
+            )
+        )
+
+        # 20h00 Paris en ete = 18:00 UTC.
+        assert business_date_for(datetime(2026, 8, 3, 17, 59, tzinfo=UTC), config=config) == date(
             2026, 8, 3
+        )
+        assert business_date_for(datetime(2026, 8, 3, 18, 0, tzinfo=UTC), config=config) == date(
+            2026, 8, 4
         )
 
 

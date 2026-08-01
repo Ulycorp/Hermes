@@ -14,15 +14,58 @@ Le drapeau `paused` est volontairement local a la supervision : il suspend le
 declenchement de nouvelles analyses, sans toucher au Risk Engine ni aux
 positions ouvertes. Mettre en pause n'est pas un kill switch, et confondre
 les deux serait dangereux dans les deux sens.
+
+Les dix-sept vues de la routine day trading (plan section 18.1) suivent la
+meme discipline : elles lisent par un port **sans methode d'ecriture**
+(`RoutineReadPort`), et une source absente repond `SOURCE_UNAVAILABLE` plutot
+qu'un objet vide — un dashboard qui affiche une watchlist vide la ou il n'y a
+pas de depot ment sur l'etat du systeme.
+
+Toutes les heures locales affichees viennent du calendrier
+(`TradingCalendarService`) : le cockpit ne convertit jamais vers l'heure de
+Paris lui-meme (critere de fin de la section 3.10).
 """
 
-from datetime import datetime
+from collections.abc import Iterable, Sequence
+from datetime import date, datetime, timedelta
 from typing import Any, Protocol
 from uuid import UUID
 
+from pydantic import BaseModel
+
+from apps.control_api.alerts import Alert, AlertInputs, evaluate_alerts
 from domain.clock import utc_now
-from domain.enums import DecisionType, EventStatus, LessonStatus, SetupState
-from domain.models import CloseProposal, CloseRequest, Lesson, Pair
+from domain.enums import (
+    DecisionType,
+    EventStatus,
+    LessonStatus,
+    SetupState,
+    TradingSession,
+)
+from domain.models import (
+    CloseProposal,
+    CloseRequest,
+    ConditionalPlan,
+    DailyPlanReview,
+    DailyRoutineState,
+    DailyWatchlist,
+    DriverOfDay,
+    FlatOperation,
+    IntradayMap,
+    Lesson,
+    MorningBrief,
+    NoTradeDecision,
+    Pair,
+    PostNewsPlan,
+    RiskRegulatorState,
+    SessionRange,
+    SessionVwap,
+    TimeStopPolicy,
+    TradingDay,
+    WeeklyReview,
+)
+from engines.calendar import ScheduledEvent, TradingCalendarService
+from engines.post_trade import aggregate_no_trade
 from gateways.execution import ExecutionGateway
 from infrastructure.events import EventRepository
 from infrastructure.hermes import DecisionRepository, SetupRepository
@@ -35,6 +78,10 @@ _logger = get_logger("control-api.context")
 #: Confirmation exigee pour lever le kill switch, identique a l'API risk :
 #: il n'existe pas de chemin plus court par la supervision (RISK-021).
 RELEASE_PHRASE = "RELEASE_KILL_SWITCH"
+
+#: Statut rendu quand le cockpit n'a aucun moyen de lire une donnee. Distinct
+#: de `MISSING`, qui dit « la source existe et n'a rien pour cette journee ».
+SOURCE_UNAVAILABLE = "SOURCE_UNAVAILABLE"
 
 
 class AuditSink(Protocol):
@@ -76,6 +123,136 @@ class AnalysisTrigger(Protocol):
     async def __call__(self, pair: Pair, *, trigger: str, now: datetime) -> bool: ...
 
 
+class RoutineReadPort(Protocol):
+    """Lecture de la journee de trading et de ses artefacts (section 18.1).
+
+    Port volontairement **sans aucune methode d'ecriture** : le moindre
+    `save` ici donnerait au cockpit un pouvoir que MASTER section 49 lui
+    refuse. Le privilege minimal est ainsi verifie par le typage, comme pour
+    les ports MCP.
+
+    Chaque methode rend `None` (ou une sequence vide) quand la journee n'a
+    pas produit l'artefact ; l'appelant en fait un statut explicite, jamais
+    un objet vide.
+    """
+
+    async def trading_day(self, trading_date: date) -> TradingDay | None: ...
+
+    async def routine_state(self, trading_date: date) -> DailyRoutineState | None: ...
+
+    async def morning_brief(self, trading_date: date) -> MorningBrief | None: ...
+
+    async def driver_of_day(self, trading_date: date) -> DriverOfDay | None: ...
+
+    async def watchlist(self, trading_date: date) -> DailyWatchlist | None: ...
+
+    async def conditional_plans(self, trading_date: date) -> Sequence[ConditionalPlan]: ...
+
+    async def intraday_map(self, pair: Pair, trading_date: date) -> IntradayMap | None: ...
+
+    async def asia_range(self, pair: Pair, trading_date: date) -> SessionRange | None: ...
+
+    async def session_vwap(self, pair: Pair, trading_date: date) -> SessionVwap | None: ...
+
+    async def scheduled_events(self, trading_date: date) -> Sequence[ScheduledEvent]: ...
+
+    async def post_news_plans(self, trading_date: date) -> Sequence[PostNewsPlan]: ...
+
+    async def risk_regulator(self, trading_date: date) -> RiskRegulatorState | None: ...
+
+    async def time_stops(self) -> Sequence[TimeStopPolicy]: ...
+
+    async def flat_operation(self, trading_date: date) -> FlatOperation | None: ...
+
+    async def no_trade_decisions(self, trading_date: date) -> Sequence[NoTradeDecision]: ...
+
+    async def plan_review(self, trading_date: date) -> DailyPlanReview | None: ...
+
+    async def weekly_review(self, week_start: date) -> WeeklyReview | None: ...
+
+
+class RoutineControlPort(Protocol):
+    """Actions humaines de la section 18.4, executees par leurs proprietaires.
+
+    Le cockpit ne les applique pas : il les **demande** au composant qui
+    possede l'etat concerne (la journee de trading, la classification des
+    instruments). Ces actions n'ouvrent, ne ferment et ne modifient aucune
+    position — elles restreignent, jamais elles n'autorisent.
+    """
+
+    async def force_no_trade_day(
+        self, *, trading_date: date, reason: str, actor: str, at: datetime
+    ) -> tuple[bool, str]: ...
+
+    async def pause_session(
+        self, *, session: TradingSession, reason: str, actor: str, at: datetime
+    ) -> tuple[bool, str]: ...
+
+    async def disable_pair(
+        self, *, pair: Pair, reason: str, actor: str, at: datetime
+    ) -> tuple[bool, str]: ...
+
+    async def acknowledge_incident(
+        self, *, incident_id: str, reason: str, actor: str, at: datetime
+    ) -> tuple[bool, str]: ...
+
+
+class AlertObserver(Protocol):
+    """Fournit les faits que le cockpit ne peut pas observer lui-meme.
+
+    Reconciliation, joignabilite du broker, issue du flat, reaction BoJ :
+    autant de constats produits par leurs proprietaires. Le cockpit n'a aucun
+    acces broker et ne mesure rien — il assemble et applique des regles.
+    """
+
+    async def __call__(self, *, at: datetime) -> AlertInputs: ...
+
+
+def _local(calendar: TradingCalendarService, moment: datetime) -> str:
+    """Heure de la place, `HH:MM`, **toujours** via le calendrier (section 18.2)."""
+    return calendar.business_datetime(moment).strftime("%H:%M")
+
+
+def _unavailable(view: str) -> dict[str, Any]:
+    """Reponse d'une vue sans source. Jamais un objet vide (section 5.6)."""
+    return {
+        "view": view,
+        "status": SOURCE_UNAVAILABLE,
+        "detail": "AUCUN_DEPOT_DE_ROUTINE_CONFIGURE",
+    }
+
+
+def _routine_view(
+    view: str,
+    trading_date: date,
+    key: str,
+    found: BaseModel | None,
+    *,
+    detail: str,
+) -> dict[str, Any]:
+    """Enveloppe commune : `OK` avec la donnee, ou `MISSING` avec son motif."""
+    if found is None:
+        return {
+            "view": view,
+            "trading_date": trading_date.isoformat(),
+            "status": "MISSING",
+            "detail": detail,
+        }
+    return {
+        "view": view,
+        "trading_date": trading_date.isoformat(),
+        "status": "OK",
+        key: found.model_dump(mode="json"),
+    }
+
+
+def _count_by(values: Iterable[str]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for value in values:
+        counts[value] = counts.get(value, 0) + 1
+    return dict(sorted(counts.items()))
+
+
 class ControlContext:
     """Assemble les lectures et les actions de supervision."""
 
@@ -92,6 +269,10 @@ class ControlContext:
         chart_builder: ChartBuilder | None = None,
         lesson_reader: LessonReader | None = None,
         analysis_trigger: AnalysisTrigger | None = None,
+        calendar: TradingCalendarService | None = None,
+        routine: RoutineReadPort | None = None,
+        routine_control: RoutineControlPort | None = None,
+        alert_observer: AlertObserver | None = None,
     ) -> None:
         self._risk = risk
         self._gateway = gateway
@@ -103,6 +284,13 @@ class ControlContext:
         self._chart_builder = chart_builder
         self._lesson_reader = lesson_reader
         self._analysis_trigger = analysis_trigger
+        # Le calendrier est pur et sans etat : le construire par defaut ne
+        # cree aucune dependance, et l'omettre priverait le cockpit de la
+        # seule source d'heures de Paris autorisee.
+        self._calendar = calendar or TradingCalendarService()
+        self._routine = routine
+        self._routine_control = routine_control
+        self._alert_observer = alert_observer
         self._paused = False
         self._pause_reason: str | None = None
 
@@ -238,6 +426,344 @@ class ControlContext:
             "outcome_detail": outcome[1] if outcome else None,
         }
 
+    # ---------------------------------------------------- routine (section 18.1)
+
+    def _day(self, trading_date: date | None) -> date:
+        """Journee logique visee ; celle en cours par defaut (calendrier)."""
+        return trading_date or self._calendar.trading_day_id(utc_now())
+
+    async def trading_day(self, *, trading_date: date | None = None) -> dict[str, Any]:
+        """Vue 1 : la journee logique et son statut."""
+        if self._routine is None:
+            return _unavailable("trading-day")
+        day = self._day(trading_date)
+        found = await self._routine.trading_day(day)
+        bounds = self._calendar.trading_day_bounds(day)
+        view = _routine_view(
+            "trading-day", day, "trading_day", found, detail="aucune journee enregistree"
+        )
+        view["bounds"] = {
+            "starts_at_utc": bounds[0].isoformat(),
+            "ends_at_utc": bounds[1].isoformat(),
+            "starts_at_local": _local(self._calendar, bounds[0]),
+            "ends_at_local": _local(self._calendar, bounds[1]),
+        }
+        view["is_trading_day"] = self._calendar.is_trading_day(day)
+        return view
+
+    async def routine_state(self, *, trading_date: date | None = None) -> dict[str, Any]:
+        """Vue 2 : ou en est reellement la machine de journee."""
+        if self._routine is None:
+            return _unavailable("routine")
+        day = self._day(trading_date)
+        found = await self._routine.routine_state(day)
+        view = _routine_view("routine", day, "routine_state", found, detail="routine non demarree")
+        # La phase est une lecture de l'horloge, l'etat une machine : les
+        # afficher cote a cote rend visible le retard de la journee.
+        view["clock_phase"] = self._calendar.current_phase(utc_now()).value
+        return view
+
+    async def current_phase(self, *, at: datetime | None = None) -> dict[str, Any]:
+        """Vue 3 : phase courante et timeline en heures de Paris (section 18.2).
+
+        Toutes les heures locales viennent du calendrier. Le cockpit ne
+        connait pas le fuseau de la place et n'a pas a le connaitre.
+        """
+        moment = at or utc_now()
+        day = self._calendar.trading_day_id(moment)
+        upcoming = self._calendar.next_boundary(moment)
+        return {
+            "view": "phase",
+            "at": moment.isoformat(),
+            "status": "OK",
+            "trading_date": day.isoformat(),
+            "phase": self._calendar.current_phase(moment).value,
+            "session": self._calendar.current_session(moment).value,
+            "local_time": _local(self._calendar, moment),
+            "friday_rule_active": self._calendar.is_friday_rule_active(moment),
+            "entry_lock_local": _local(self._calendar, self._calendar.entry_lock(day)),
+            "pre_flat_local": _local(self._calendar, self._calendar.pre_flat(day)),
+            "flat_deadline_local": _local(self._calendar, self._calendar.flat_deadline(day)),
+            "next_boundary": (
+                {
+                    "phase": upcoming[0].value,
+                    "at_utc": upcoming[1].isoformat(),
+                    "at_local": _local(self._calendar, upcoming[1]),
+                }
+                if upcoming is not None
+                else None
+            ),
+            "timeline": [
+                {
+                    "phase": phase.value,
+                    "starts_at_utc": start.isoformat(),
+                    "starts_at_local": _local(self._calendar, start),
+                }
+                for phase, start in self._calendar.phase_boundaries(day)
+            ],
+        }
+
+    async def morning_brief(self, *, trading_date: date | None = None) -> dict[str, Any]:
+        """Vue 4 : le brief de 07h00, contexte obligatoire de la journee."""
+        if self._routine is None:
+            return _unavailable("morning-brief")
+        day = self._day(trading_date)
+        found = await self._routine.morning_brief(day)
+        view = _routine_view(
+            "morning-brief", day, "morning_brief", found, detail="aucun brief produit"
+        )
+        if found is not None:
+            view["is_complete"] = found.is_complete
+            view["is_validated"] = found.is_validated
+        return view
+
+    async def driver(self, *, trading_date: date | None = None) -> dict[str, Any]:
+        """Vue 5 : le driver du jour et ses contradictions."""
+        if self._routine is None:
+            return _unavailable("driver")
+        day = self._day(trading_date)
+        found = await self._routine.driver_of_day(day)
+        return _routine_view("driver", day, "driver", found, detail="aucun driver etabli")
+
+    async def watchlist(self, *, trading_date: date | None = None) -> dict[str, Any]:
+        """Vue 6 : la watchlist verrouillee du matin."""
+        if self._routine is None:
+            return _unavailable("watchlist")
+        day = self._day(trading_date)
+        found = await self._routine.watchlist(day)
+        view = _routine_view(
+            "watchlist", day, "watchlist", found, detail="aucune watchlist verrouillee"
+        )
+        if found is not None:
+            view["is_locked"] = found.is_locked
+        return view
+
+    async def conditional_plans(self, *, trading_date: date | None = None) -> dict[str, Any]:
+        """Vue 7 : les plans « si X alors Y » prepares le matin."""
+        if self._routine is None:
+            return _unavailable("plans")
+        day = self._day(trading_date)
+        plans = await self._routine.conditional_plans(day)
+        return {
+            "view": "plans",
+            "trading_date": day.isoformat(),
+            "status": "OK",
+            "plans": [plan.model_dump(mode="json") for plan in plans],
+        }
+
+    async def intraday_map(self, pair: Pair, *, trading_date: date | None = None) -> dict[str, Any]:
+        """Vue 8 : la carte des niveaux du jour, telle que le moteur l'a batie."""
+        if self._routine is None:
+            return _unavailable("intraday-map")
+        day = self._day(trading_date)
+        found = await self._routine.intraday_map(pair, day)
+        view = _routine_view(
+            "intraday-map", day, "intraday_map", found, detail="carte non calculee"
+        )
+        view["pair"] = str(pair)
+        return view
+
+    async def asia_range(self, pair: Pair, *, trading_date: date | None = None) -> dict[str, Any]:
+        """Vue 9 : le range asiatique, finalise a 08h00 seulement."""
+        if self._routine is None:
+            return _unavailable("asia-range")
+        day = self._day(trading_date)
+        found = await self._routine.asia_range(pair, day)
+        bounds = self._calendar.asia_range_bounds(day)
+        view = _routine_view(
+            "asia-range", day, "asia_range", found, detail="range asiatique non calcule"
+        )
+        view["pair"] = str(pair)
+        view["window_local"] = (
+            f"{_local(self._calendar, bounds[0])}-{_local(self._calendar, bounds[1])}"
+        )
+        if found is not None:
+            view["is_final"] = found.is_final
+        return view
+
+    async def session_vwap(self, pair: Pair, *, trading_date: date | None = None) -> dict[str, Any]:
+        """Vue 10 : le VWAP de session et sa qualite de donnee.
+
+        Un VWAP absent reste absent : le spot Forex n'a pas de volume
+        centralise, et un niveau calcule sur un volume synthetique serait un
+        niveau que personne ne regarde (plan section 9.6).
+        """
+        if self._routine is None:
+            return _unavailable("vwap")
+        day = self._day(trading_date)
+        found = await self._routine.session_vwap(pair, day)
+        view = _routine_view("vwap", day, "session_vwap", found, detail="VWAP_UNAVAILABLE")
+        view["pair"] = str(pair)
+        if found is not None:
+            view["is_usable"] = found.is_usable
+        return view
+
+    async def blackouts(self, pair: Pair, *, at: datetime | None = None) -> dict[str, Any]:
+        """Vue 11 : les fenetres de silence en cours sur une paire.
+
+        Sans source d'evenements, la reponse est `SOURCE_UNAVAILABLE` et non
+        « aucun blackout » : afficher un silence rassurant faute de calendrier
+        serait la pire des reponses possibles (ROUTINE-016).
+        """
+        if self._routine is None:
+            return _unavailable("blackouts")
+        moment = at or utc_now()
+        day = self._calendar.trading_day_id(moment)
+        events = await self._routine.scheduled_events(day)
+        windows = self._calendar.blackouts_for(pair, moment, events)
+        return {
+            "view": "blackouts",
+            "trading_date": day.isoformat(),
+            "at": moment.isoformat(),
+            "status": "OK",
+            "pair": str(pair),
+            "scheduled_events": len(events),
+            "active": [
+                {
+                    "event_id": window.event_id,
+                    "currency": window.currency,
+                    "category": window.category,
+                    "starts_at_utc": window.starts_at.isoformat(),
+                    "ends_at_utc": window.ends_at.isoformat(),
+                    "starts_at_local": _local(self._calendar, window.starts_at),
+                    "ends_at_local": _local(self._calendar, window.ends_at),
+                }
+                for window in windows
+            ],
+        }
+
+    async def post_news(self, *, trading_date: date | None = None) -> dict[str, Any]:
+        """Vue 12 : les plans post-news et la reaction mesuree du marche."""
+        if self._routine is None:
+            return _unavailable("post-news")
+        day = self._day(trading_date)
+        plans = await self._routine.post_news_plans(day)
+        return {
+            "view": "post-news",
+            "trading_date": day.isoformat(),
+            "status": "OK",
+            "plans": [plan.model_dump(mode="json") for plan in plans],
+            "by_state": _count_by(str(plan.state.value) for plan in plans),
+        }
+
+    async def risk_regulator(self, *, trading_date: date | None = None) -> dict[str, Any]:
+        """Vue 13 : l'etat du regulateur statistique et son multiplicateur."""
+        if self._routine is None:
+            return _unavailable("risk-regulator")
+        day = self._day(trading_date)
+        found = await self._routine.risk_regulator(day)
+        return _routine_view(
+            "risk-regulator", day, "regulator", found, detail="regulateur non evalue"
+        )
+
+    async def time_stops(self) -> dict[str, Any]:
+        """Vue 14 : l'echeance de chaque position ouverte."""
+        if self._routine is None:
+            return _unavailable("time-stops")
+        moment = utc_now()
+        policies = await self._routine.time_stops()
+        return {
+            "view": "time-stops",
+            "at": moment.isoformat(),
+            "status": "OK",
+            "policies": [
+                {
+                    **policy.model_dump(mode="json"),
+                    "effective_deadline_utc": policy.effective_deadline.isoformat(),
+                    "effective_deadline_local": _local(self._calendar, policy.effective_deadline),
+                    "expired": policy.is_expired(moment),
+                }
+                for policy in policies
+            ],
+        }
+
+    async def flat_status(self, *, trading_date: date | None = None) -> dict[str, Any]:
+        """Vue 15 : le flat obligatoire, son echeance et son issue."""
+        if self._routine is None:
+            return _unavailable("flat-status")
+        day = self._day(trading_date)
+        found = await self._routine.flat_operation(day)
+        view = _routine_view(
+            "flat-status", day, "flat_operation", found, detail="flat non encore execute"
+        )
+        view["deadline_utc"] = self._calendar.flat_deadline(day).isoformat()
+        view["deadline_local"] = _local(self._calendar, self._calendar.flat_deadline(day))
+        if found is not None:
+            view["is_clean"] = found.is_clean
+        return view
+
+    async def daily_journal(self, *, trading_date: date | None = None) -> dict[str, Any]:
+        """Vue 16 : le journal du soir — refus agreges et revue de plan.
+
+        L'agregation est faite par le moteur post-trade, pas par le cockpit :
+        le dashboard affiche ce qui est calcule ailleurs, sinon deux comptages
+        divergeraient.
+        """
+        if self._routine is None:
+            return _unavailable("daily-journal")
+        day = self._day(trading_date)
+        refusals = await self._routine.no_trade_decisions(day)
+        review = await self._routine.plan_review(day)
+        journal = aggregate_no_trade(refusals, trading_date=day)
+        return {
+            "view": "daily-journal",
+            "trading_date": day.isoformat(),
+            "status": "OK",
+            "no_trade_journal": journal.model_dump(mode="json"),
+            "top_refusals": [item.model_dump(mode="json") for item in journal.top()],
+            "plan_review": review.model_dump(mode="json") if review is not None else None,
+        }
+
+    async def weekly_review(self, *, week_start: date | None = None) -> dict[str, Any]:
+        """Vue 17 : la revue du vendredi, proposition tant qu'elle n'est pas validee."""
+        if self._routine is None:
+            return _unavailable("weekly-review")
+        day = self._day(None)
+        start = week_start or day - timedelta(days=day.weekday())
+        found = await self._routine.weekly_review(start)
+        view: dict[str, Any] = {
+            "view": "weekly-review",
+            "week_start": start.isoformat(),
+            "status": "OK" if found is not None else "MISSING",
+        }
+        if found is None:
+            view["detail"] = "aucune revue hebdomadaire produite"
+            return view
+        view["weekly_review"] = found.model_dump(mode="json")
+        # Une decision non validee reste une proposition (section 17.6).
+        view["approved"] = found.approved_by is not None
+        return view
+
+    async def alerts(self, *, at: datetime | None = None) -> dict[str, Any]:
+        """Alertes critiques (section 18.3), evaluees sans Hermes.
+
+        La chaine est entierement deterministe : etat du Risk Engine, faits
+        rapportes par l'observateur, regles chiffrees. Aucun agent, aucun
+        modele — une panne du LLM n'eteint pas la sonnette.
+        """
+        moment = at or utc_now()
+        inputs = (
+            await self._alert_observer(at=moment)
+            if self._alert_observer is not None
+            else AlertInputs()
+        )
+        state = await self._risk.current_state()
+        inputs = inputs.model_copy(
+            update={
+                "risk_state": state,
+                "max_open_positions": self._risk.config.max_open_positions,
+            }
+        )
+        found: tuple[Alert, ...] = evaluate_alerts(inputs, at=moment)
+        return {
+            "view": "alerts",
+            "at": moment.isoformat(),
+            "status": "OK",
+            "observer_configured": self._alert_observer is not None,
+            "alerts": [alert.model_dump(mode="json") for alert in found],
+            "critical": sum(1 for alert in found if alert.severity == "CRITICAL"),
+        }
+
     # ------------------------------------------------------------------ actions
 
     async def pause(self, reason: str) -> tuple[bool, str]:
@@ -279,6 +805,59 @@ class ControlContext:
         await self._setups.save(setup.model_copy(update={"state": SetupState.CANCELLED}))
         return (True, "SETUP_ANNULE")
 
+    async def force_no_trade_day(
+        self, reason: str, *, actor: str, trading_date: date | None = None
+    ) -> tuple[bool, str]:
+        """Force la journee en NO_TRADE (section 18.4).
+
+        Restrictive par construction : elle interdit de nouvelles entrees et
+        ne touche ni aux positions ouvertes, ni au kill switch. C'est le
+        proprietaire de la journee de trading qui l'applique — le cockpit ne
+        fait que demander, et la demande est auditee.
+        """
+        if self._routine_control is None:
+            return (False, "AUCUN_PILOTAGE_DE_ROUTINE_CONFIGURE")
+        return await self._routine_control.force_no_trade_day(
+            trading_date=self._day(trading_date), reason=reason, actor=actor, at=utc_now()
+        )
+
+    async def pause_session(
+        self, session: TradingSession, reason: str, *, actor: str
+    ) -> tuple[bool, str]:
+        """Suspend une session de marche (section 18.4).
+
+        Suspendre n'autorise jamais : une session en pause refuse de
+        nouvelles entrees, elle n'en ouvre aucune.
+        """
+        if self._routine_control is None:
+            return (False, "AUCUN_PILOTAGE_DE_ROUTINE_CONFIGURE")
+        return await self._routine_control.pause_session(
+            session=session, reason=reason, actor=actor, at=utc_now()
+        )
+
+    async def disable_pair(self, pair: Pair, reason: str, *, actor: str) -> tuple[bool, str]:
+        """Retire une paire du perimetre tradable (section 18.4)."""
+        if self._routine_control is None:
+            return (False, "AUCUN_PILOTAGE_DE_ROUTINE_CONFIGURE")
+        return await self._routine_control.disable_pair(
+            pair=pair, reason=reason, actor=actor, at=utc_now()
+        )
+
+    async def acknowledge_incident(
+        self, incident_id: str, reason: str, *, actor: str
+    ) -> tuple[bool, str]:
+        """Accuse reception d'un incident (section 18.4).
+
+        L'acquittement trace une lecture humaine ; il ne corrige rien et ne
+        leve aucun verrou — le kill switch se leve par son propre chemin,
+        avec sa phrase de confirmation.
+        """
+        if self._routine_control is None:
+            return (False, "AUCUN_PILOTAGE_DE_ROUTINE_CONFIGURE")
+        return await self._routine_control.acknowledge_incident(
+            incident_id=incident_id, reason=reason, actor=actor, at=utc_now()
+        )
+
     async def request_close(self, position_id: UUID, reason: str) -> tuple[bool, str]:
         """Demande une cloture : Risk puis Gateway, jamais le broker en direct."""
         position = await self._gateway.repository.get_position(position_id)
@@ -301,4 +880,12 @@ class ControlContext:
         return self._paused
 
 
-__all__ = ["RELEASE_PHRASE", "AuditSink", "ControlContext"]
+__all__ = [
+    "RELEASE_PHRASE",
+    "SOURCE_UNAVAILABLE",
+    "AlertObserver",
+    "AuditSink",
+    "ControlContext",
+    "RoutineControlPort",
+    "RoutineReadPort",
+]

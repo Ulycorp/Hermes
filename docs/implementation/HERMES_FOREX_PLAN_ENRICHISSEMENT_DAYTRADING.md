@@ -638,6 +638,7 @@ Utiliser exclusivement :
 
 ```python
 from zoneinfo import ZoneInfo
+
 PARIS = ZoneInfo("Europe/Paris")
 ```
 

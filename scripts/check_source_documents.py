@@ -23,7 +23,14 @@ from typing import Final
 ROOT: Final = Path(__file__).resolve().parent.parent
 INVENTORY: Final = ROOT / "docs" / "architecture" / "source-documents.md"
 
-#: Les six documents de PLAN section 6, dans l'ordre de l'inventaire.
+#: Les six documents de PLAN section 6, puis les trois documents de
+#: l'enrichissement day trading, dans l'ordre de l'inventaire.
+#:
+#: Les trois derniers sont arrives apres coup et **modifient des regles
+#: figees** par les six premiers (journee logique Paris, flat quotidien,
+#: risque final a 0,25 %). Ils sont donc des sources de verite metier a part
+#: entiere, pas des notes : les omettre laisserait la CI valider un systeme
+#: dont la moitie des regles n'est plus tracee.
 SOURCE_DOCUMENTS: Final[tuple[Path, ...]] = (
     ROOT / "docs" / "strategie" / "strategie_fondamentale_forex_hermes.md",
     ROOT / "docs" / "strategie" / "strategie_analyse_technique_forex_hermes.md",
@@ -31,6 +38,9 @@ SOURCE_DOCUMENTS: Final[tuple[Path, ...]] = (
     ROOT / "docs" / "implementation" / "HERMES_FOREX_MASTER_IMPLEMENTATION_SPEC.md",
     ROOT / "docs" / "implementation" / "HERMES_FOREX_PLAN_IMPLEMENTATION_DETAILLE.md",
     ROOT / "docs" / "implementation" / "HERMES_FOREX_FONCTIONNEMENT_COMPLET.md",
+    ROOT / "docs" / "strategie" / "ameliorations_daytrading.md",
+    ROOT / "docs" / "strategie" / "routine_quotidienne_daytrading.md",
+    ROOT / "docs" / "implementation" / "HERMES_FOREX_PLAN_ENRICHISSEMENT_DAYTRADING.md",
 )
 
 _ROW = re.compile(r"^\|\s*`(?P<name>[^`]+\.md)`\s*\|\s*`(?P<sha>[0-9a-f]{64})`\s*\|", re.MULTILINE)

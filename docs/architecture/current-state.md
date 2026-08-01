@@ -3,7 +3,7 @@
 > PLAN §142 — ce document décrit **ce qui existe réellement**, pas ce qui est
 > prévu. Il est mis à jour à la fin de chaque phase.
 
-**Dernière mise à jour : 2026-08-01 — fin de la phase 15.**
+**Dernière mise à jour : 2026-08-01 — enrichissement day trading.**
 
 ---
 
@@ -27,12 +27,26 @@
 | 14 | Cockpit de supervision | **terminée** |
 | 15 | Hardening VPS | **terminée** |
 | 16 | Burn-in démo longue durée | **hors périmètre de l'implémentation assistée** |
+| — | **Enrichissement day trading** (20 étapes) | **terminé** — stratégie `hermes_forex_daytrading@v2` |
 
-**L'implémentation logicielle est complète.** La chaîne entière existe et
-tourne : watcher → événements → routage → cycle d'analyse → Hermes →
-persistance → Risk Engine → jeton signé → Gateway → broker, puis post-trade,
-base d'expérience et cycle de leçons, sous supervision et avec une séquence de
-démarrage qui vérifie l'état avant d'autoriser quoi que ce soit.
+**L'implémentation logicielle est complète, enrichissement day trading
+compris.** La chaîne entière existe et tourne : watcher → événements →
+routage → cycle d'analyse → Hermes → persistance → Risk Engine → jeton signé →
+Gateway → broker, puis post-trade, base d'expérience et cycle de leçons, sous
+supervision et avec une séquence de démarrage qui vérifie l'état avant
+d'autoriser quoi que ce soit.
+
+**Il n'existe qu'une stratégie active** : `hermes_forex_daytrading@v2`. La
+version 1 n'est pas exécutable — elle survit sous forme de tag Git, d'historique
+de migrations et de `strategy_versions` attachées aux anciens trades. Aucun
+drapeau d'activation n'existe, et un test structurel refuse qu'il en
+réapparaisse un.
+
+La journée de trading court désormais de **23h00 à 22h59:59, heure de Paris**,
+avec **flat obligatoire chaque soir** : les positions héritées ne sont plus un
+cas normal mais un incident (`FLAT_VIOLATION` → kill switch). Deux fenêtres
+prime concentrent la prise de risque (09h-11h30 et 15h15-17h30) ; tout le reste
+est observation.
 
 **Le système démarre en `TRADING_DISABLED`, et c'est le comportement correct.**
 Trois dépendances réelles manquent — et aucune n'est du code à écrire :
@@ -485,6 +499,68 @@ une pause n'est pas un kill switch.
   `other-mcp` (serveurs stdio lancés par Hermes, pas des démons) et `hermes`
   (invocation *headless* par cycle, pas un processus résident).
 
+### Enrichissement day trading — `engines/calendar/`, `fundamental/`, `intraday/`, `postnews/`, `apps/daily_routine/`, `apps/flat_manager/`
+
+- **Calendrier** : source de vérité temporelle unique. Journée logique
+  23h00→22h59:59 Europe/Paris (elle respire avec l'heure d'été : 23 h au
+  passage, 25 h au retour), 16 phases, fenêtres d'entrée par groupe de devises,
+  blackouts calculés sur l'horaire **réel** des publications, time stop.
+  Un test structurel vérifie qu'**aucun autre module** n'importe `zoneinfo` ni
+  ne nomme `Europe/Paris`.
+- **Fondamental** : premier moteur déterministe du domaine. Driver du jour
+  (proposé, jamais décidé — Hermes tranche), scores événementiel (36 h) et
+  tactique (168 h) avec décroissance exponentielle en `Decimal`, delta-scores,
+  biais de fond en **veto** (SOFT plafonne, HARD refuse), pricing gap, refuge,
+  WTI/CAD, Chine/CNH, triangulation des crosses, tiers de liquidité
+  (le tier 3 est exclu), calibration Brier et compression de confiance.
+- **Intraday** : PDH/PDL sur la journée ouvrée précédente, range asiatique
+  finalisé à 08h00, high/low de session, zones H4 nocturnes (cassure jugée sur
+  la **clôture**), VWAP de session qui répond `VWAP_UNAVAILABLE` plutôt que de
+  calculer sur un volume absent, quatre setups, stops au-delà des pools de
+  liquidité, cibles atteignables **avant le flat**.
+- **Post-news** : machine à huit états où **aucun état intermédiaire
+  n'autorise l'exécution** — la garantie « Hermes ne trade jamais le spike »
+  est structurelle, pas documentaire. Mesure de réaction devise + taux 2 ans,
+  contradiction prix/taux, règle FOMC sans exécution le soir même.
+- **Risk Engine enrichi** : journée logique Paris, cap de session asiatique
+  (0,5 %), cran du vendredi, régulateur statistique 30/40 trades avec bootstrap
+  déterministe, risque final gardant sa **valeur exacte** dans un ensemble
+  atteignable *dérivé* (`{0,25 ; 0,375 ; 0,5 ; 0,75 ; 1,0}` = paliers de base ×
+  coefficients du régulateur, jamais configuré), onze contrôles de session,
+  `FLAT_VIOLATION`. Seule la taille de position est arrondie, aux contraintes
+  du broker.
+
+  Point de conception, et c'est le cœur du composant : **le Risk Engine ne fait
+  confiance à rien de ce qu'on lui transmet.** Il recalcule la phase et la
+  fenêtre, il recalcule le R/R au lieu de lire celui qu'Hermes déclare, il
+  recalcule la qualité A+ (§11.3 la définit de façon déterministe — la laisser
+  déclarer reviendrait à laisser Hermes s'ouvrir lui-même le creux de midi), et
+  il **relit en base** watchlist, plan conditionnel, statut de journée, biais de
+  fond, régulateur et tier de liquidité via `PersistedSessionContext`. Ces faits
+  persistés sont appliqués **par-dessus** ce que l'appelant fournit : un
+  contexte transmis ne peut jamais desserrer un contrôle.
+
+  Ce que l'appelant transmet tient dans un type dédié, `AnalysisFacts` : devise
+  porteuse, session et type du setup, triangulation. Quatre faits qui naissent
+  du rapport lui-même, dont **aucun ne peut ouvrir une porte** — le type n'a
+  pas de champ pour cela, ce qui rend la garantie structurelle plutôt que
+  disciplinaire. Sans source persistée branchée, l'évaluation **refuse** au
+  lieu de s'abstenir : ne pas pouvoir vérifier n'est pas une raison
+  d'autoriser.
+
+  L'union des fenêtres de devises (`pair_window_mode`) dit *qu'*une paire est
+  ouverte, jamais *pour quel trade* : à 09h30 `EUR/USD` est tradable parce que
+  l'euro l'est, et un setup porté par le dollar y emprunterait la légitimité de
+  l'euro au moment où le spread du dollar est le plus large. Trois contrôles de
+  cohérence ferment cet écart — devise porteuse dans sa propre session, session
+  du setup, type de setup au plan du matin.
+- **Routine** : machine à 19 états, Morning Brief obligatoire entre 07h00 et
+  08h00, watchlist de 3 à 6 paires **verrouillée** en journée, plans
+  conditionnels, entry lock, time stop, Flat Manager (Risk Engine → Gateway,
+  jamais le broker en direct), journal du soir, revue du vendredi.
+- **Règles** : sixième domaine `ROUTINE-001..036` avec registre exécutable, et
+  `RISK-033..046`, tous synchronisés avec la matrice par test bidirectionnel.
+
 ### Outillage
 
 - `make setup / test / lint / typecheck / migrate / up / down / ci`
@@ -493,12 +569,12 @@ une pause n'est pas un kill switch.
   `alembic upgrade`/`check`/`downgrade` sur PostgreSQL réel, build Docker.
 - `pre-commit` : ruff, mypy, `detect-private-key`, synchronisation des schémas.
 - `schemas/*.json` : 37 contrats JSON générés depuis les modèles, plus
-  `mcp-tools.json` (catalogue et permissions des 54 outils) ; un test
+  `mcp-tools.json` (catalogue et permissions des **72 outils**) ; un test
   échoue s'ils sont désynchronisés.
 - `scripts/technical_demo.py` : démonstration sans base + preuve de
   déterminisme ; `scripts/ingest_market_data.py` : ingestion mock → PostgreSQL.
-- **1174 tests** (unit + intégration ASGI + property tests hypothesis +
-  simulation de chaos), `make ci` vert.
+- **1922 tests** (unit + intégration ASGI + property tests hypothesis +
+  simulation de chaos + replays de journées), `make ci` vert.
 
 ---
 
@@ -535,7 +611,7 @@ une pause n'est pas un kill switch.
   à l'ablation).
 - Trailing stop : aucun document métier ne le décrit (P10-001).
 
-**Base de données** : 19 tables, migrations `0001` à `0009`.
+**Base de données** : 45 tables, migrations `0001` à `0015`.
 
 ---
 

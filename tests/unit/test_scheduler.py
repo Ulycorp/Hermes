@@ -5,10 +5,15 @@ service est un processus Python autonome. Ces tests verifient qu'il declenche
 sans jamais decider.
 """
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
-from apps.scheduler import Scheduler, SchedulerConfig, next_daily_cycle
-from domain.enums import EventType, SetupState
+from apps.scheduler import (
+    PHASE_MILESTONES,
+    Scheduler,
+    SchedulerConfig,
+    milestone_deduplication_key,
+)
+from domain.enums import EventType, SetupState, TradingPhase
 from domain.models import Setup
 from infrastructure.events import InMemoryEventRepository
 from infrastructure.hermes import InMemorySetupRepository
@@ -144,12 +149,37 @@ class TestSetupExpiry:
         second = await scheduler.tick(now=NOW + timedelta(minutes=5))
 
         assert second.setups_expired == 0  # deduplication de l'outbox
-        assert len(events) == 1
+        assert len(events.of_type(EventType.SETUP_EXPIRED)) == 1
 
 
 class TestDailyCycle:
-    async def test_the_cycle_is_disabled_by_default(self) -> None:
-        """P7-001 : aucune invocation reelle n'a encore ete validee."""
+    async def test_without_a_trigger_no_cycle_is_ever_started(self) -> None:
+        """P7-001 : aucune invocation reelle n'a encore ete validee.
+
+        Le garde-fou est **structurel** et non un drapeau : sans declencheur
+        injecte, il n'existe aucun chemin vers Hermes. `apps/runtime.py` passe
+        `trigger=None`, ce qui rend l'absence de reveil impossible a annuler
+        par configuration — et le plan d'enrichissement interdit precisement
+        d'ajouter un drapeau metier (section 1).
+        """
+        harness = ExecutionHarness()
+        scheduler = Scheduler(
+            harness.risk,
+            InMemoryEventRepository(),
+            trigger=None,
+            config=SchedulerConfig(pairs=(PAIR,)),
+        )
+
+        report = await scheduler.tick(now=datetime(2026, 8, 3, 5, 0, tzinfo=UTC))
+
+        assert report.cycles_triggered == 0
+
+    async def test_the_cycle_fires_at_the_morning_brief_milestone(self) -> None:
+        """Le declencheur n'est plus une heure UTC fixe mais un jalon du calendrier.
+
+        07h00 Paris vaut 05:00 UTC en ete et 06:00 en hiver : un cron UTC se
+        serait trompe d'une heure la moitie de l'annee (plan section 13.4).
+        """
         harness = ExecutionHarness()
         trigger = RecordingTrigger()
         scheduler = Scheduler(
@@ -158,28 +188,16 @@ class TestDailyCycle:
             trigger=trigger,
             config=SchedulerConfig(pairs=(PAIR,)),
         )
+        brief = datetime(2026, 8, 3, 5, 0, tzinfo=UTC)
 
-        report = await scheduler.tick(now=NOW)
+        before = await scheduler.tick(now=brief - timedelta(minutes=1))
+        at_milestone = await scheduler.tick(now=brief)
+        again = await scheduler.tick(now=brief + timedelta(hours=2))
 
-        assert report.cycles_triggered == 0
-        assert trigger.calls == []
-
-    async def test_when_enabled_it_triggers_once_a_day(self) -> None:
-        harness = ExecutionHarness()
-        trigger = RecordingTrigger()
-        scheduler = Scheduler(
-            harness.risk,
-            InMemoryEventRepository(),
-            trigger=trigger,
-            config=SchedulerConfig(pairs=(PAIR,), daily_cycle_enabled=True, daily_cycle_hour_utc=7),
-        )
-
-        first = await scheduler.tick(now=NOW)
-        again = await scheduler.tick(now=NOW + timedelta(hours=2))
-
-        assert first.cycles_triggered == 1
+        assert before.cycles_triggered == 0
+        assert at_milestone.cycles_triggered == 1
         assert again.cycles_triggered == 0
-        assert trigger.calls == [(str(PAIR), "DAILY_CYCLE")]
+        assert trigger.calls == [(str(PAIR), "MORNING_BRIEF_DUE")]
 
     async def test_a_locked_day_skips_the_cycle(self) -> None:
         """PLAN section 154 : ne pas bruler des jetons pour un refus certain."""
@@ -190,22 +208,42 @@ class TestDailyCycle:
             harness.risk,
             InMemoryEventRepository(),
             trigger=trigger,
-            config=SchedulerConfig(pairs=(PAIR,), daily_cycle_enabled=True),
+            config=SchedulerConfig(pairs=(PAIR,)),
         )
 
-        report = await scheduler.tick(now=NOW)
+        report = await scheduler.tick(now=datetime(2026, 8, 3, 5, 0, tzinfo=UTC))
 
         assert report.cycles_triggered == 0
         assert trigger.calls == []
 
 
-class TestHelpers:
-    def test_next_daily_cycle_rolls_over_midnight(self) -> None:
-        after = datetime(2026, 8, 3, 9, 0, tzinfo=UTC)
+class TestMilestones:
+    """Plan sections 13.1 et 13.3 : des jalons dedupliques, pas un cron."""
 
-        assert next_daily_cycle(after, hour_utc=7) == datetime(2026, 8, 4, 7, 0, tzinfo=UTC)
+    def test_the_deduplication_key_carries_the_logical_day(self) -> None:
+        """Ancrer la cle sur la date UTC republierait le jalon apres minuit."""
+        key = milestone_deduplication_key(
+            EventType.ASIA_RANGE_FINALIZED, date(2026, 8, 3), pair=PAIR
+        )
 
-    def test_next_daily_cycle_stays_today_when_still_ahead(self) -> None:
-        after = datetime(2026, 8, 3, 5, 0, tzinfo=UTC)
+        assert key == "ASIA_RANGE_FINALIZED:EUR_USD:2026-08-03"
 
-        assert next_daily_cycle(after, hour_utc=7) == datetime(2026, 8, 3, 7, 0, tzinfo=UTC)
+    def test_a_global_milestone_has_no_pair(self) -> None:
+        key = milestone_deduplication_key(EventType.TRADING_DAY_RESET, date(2026, 8, 3))
+
+        assert key == "TRADING_DAY_RESET:GLOBAL:2026-08-03"
+
+    def test_every_milestone_event_is_routed(self) -> None:
+        """Un jalon emis sans politique de routage part en echec silencieux."""
+        from apps.event_worker.policy import ROUTING
+
+        for events in PHASE_MILESTONES.values():
+            for event in events:
+                assert event in ROUTING, event.value
+
+    def test_friday_closes_the_day_and_reviews_the_week(self) -> None:
+        """Supprimer le journal du vendredi perdrait un cinquieme des refus."""
+        friday = PHASE_MILESTONES[TradingPhase.WEEKLY_REVIEW]
+
+        assert EventType.DAILY_JOURNAL_DUE in friday
+        assert EventType.WEEKLY_REVIEW_DUE in friday

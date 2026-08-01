@@ -931,19 +931,129 @@
       "title": "Config Fingerprint",
       "type": "string"
     },
+    "daily_context": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Daily Context"
+    },
     "engine_version": {
       "pattern": "^\\d+\\.\\d+\\.\\d+$",
       "title": "Engine Version",
       "type": "string"
     },
+    "h1_setup_state": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "H1 Setup State"
+    },
+    "h4_dow_structure": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "H4 Dow Structure"
+    },
+    "intraday_levels": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Intraday Levels",
+      "type": "array"
+    },
+    "m15_execution_state": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "M15 Execution State"
+    },
     "pair": {
       "$ref": "#/$defs/Pair"
+    },
+    "range_regime": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Range Regime"
     },
     "schema_version": {
       "default": "1.0.0",
       "pattern": "^\\d+\\.\\d+\\.\\d+$",
       "title": "Schema Version",
       "type": "string"
+    },
+    "seconds_to_entry_lock": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Seconds To Entry Lock"
+    },
+    "seconds_to_flat": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Seconds To Flat"
+    },
+    "session_vwap": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Session Vwap"
     },
     "timeframes": {
       "additionalProperties": {

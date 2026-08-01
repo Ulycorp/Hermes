@@ -24,6 +24,7 @@ from infrastructure.risk import (
     InMemoryRiskStateRepository,
     RiskService,
 )
+from tests.fixtures.session_context import ConformingSessionSource
 
 D = Decimal
 NOW = datetime(2026, 8, 3, 9, 0, tzinfo=UTC)
@@ -62,6 +63,7 @@ def service(evaluations: InMemoryRiskEvaluationRepository) -> RiskService:
         evaluations,
         config=RiskEngineConfig(),
         reference_equity=Money.of(D(100000), "EUR"),
+        session_source=ConformingSessionSource(),
     )
 
 

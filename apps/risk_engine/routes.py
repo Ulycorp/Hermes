@@ -19,6 +19,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from domain.enums import RiskLockState
 from domain.models import (
@@ -34,14 +35,39 @@ from domain.models import (
 from engines.risk import calculate_position_size, remaining_budget, remaining_budget_pct
 from infrastructure.logging import get_logger
 from infrastructure.risk import (
+    PersistedSessionContext,
     PostgresRiskEvaluationRepository,
     PostgresRiskStateRepository,
     RiskService,
 )
+from infrastructure.routine import (
+    PostgresConditionalPlanRepository,
+    PostgresMorningBriefRepository,
+    PostgresTradingDayRepository,
+    PostgresWatchlistRepository,
+)
+from infrastructure.statistics import PostgresRegulatorRepository
 
 _logger = get_logger("risk-engine.routes")
 
 router = APIRouter(prefix="/risk", tags=["risk"])
+
+
+def _session_source(session: AsyncSession) -> PersistedSessionContext:
+    """Faits de journee relus en base pour les controles de session.
+
+    Sans cette source, les controles metier resteraient « visibles mais non
+    evaluables » : le Risk Engine les rapporterait `None` et n'aurait aucun
+    moyen de refuser une entree hors watchlist. La brancher est ce qui les
+    rend opposables (plan §11.7).
+    """
+    return PersistedSessionContext(
+        days=PostgresTradingDayRepository(session),
+        watchlists=PostgresWatchlistRepository(session),
+        plans=PostgresConditionalPlanRepository(session),
+        briefs=PostgresMorningBriefRepository(session),
+        regulator=PostgresRegulatorRepository(session),
+    )
 
 
 async def get_risk_service(request: Request) -> AsyncIterator[RiskService]:
@@ -58,6 +84,7 @@ async def get_risk_service(request: Request) -> AsyncIterator[RiskService]:
                 amount=settings.risk_reference_equity,
                 currency=settings.risk_account_currency,
             ),
+            session_source=_session_source(session),
         )
 
 

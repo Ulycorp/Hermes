@@ -1,0 +1,50 @@
+[Unit]
+# Routine quotidienne (plan d'enrichissement day trading, etapes 12 a 14).
+#
+# Quatrieme processus de fond : il fait avancer la journee logique de
+# 23h00 a 23h00 (heure de Paris) et declenche les travaux de chaque jalon.
+# Il orchestre le temps ; Hermes reste le decideur.
+Description=hermes-forex daily routine (journee 23h00-23h00 Europe/Paris)
+Documentation=file:/opt/hermes-forex/docs/runbooks/vps-operations.md
+After=network-online.target postgresql.service time-sync.target
+Wants=network-online.target time-sync.target
+Requires=postgresql.service
+# Une boucle de redemarrage instantane masque la panne et sature les
+# journaux : au-dela de 5 echecs en 5 minutes, systemd s'arrete et
+# laisse l'unite en `failed`, donc visible. (Dans [Unit] : depuis
+# systemd 229, ces cles sont ignorees dans [Service].)
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=hermes
+Group=hermes
+WorkingDirectory=/opt/hermes-forex
+EnvironmentFile=/opt/hermes-forex/.env
+ExecStart=/opt/hermes-forex/.venv/bin/python -m apps.daily_routine
+
+Restart=always
+RestartSec=10s
+
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+ReadWritePaths=/var/log/hermes-forex
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=hermes-daily-routine
+
+[Install]
+WantedBy=multi-user.target

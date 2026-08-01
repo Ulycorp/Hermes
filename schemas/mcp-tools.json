@@ -1,5 +1,5 @@
 {
-  "catalogue_version": "1.0.0",
+  "catalogue_version": "1.1.0",
   "permission_matrix": {
     "EXECUTION_GATEWAY": [
       "broker-read.get_account",
@@ -17,17 +17,27 @@
       "macro-data.get_central_bank_data",
       "macro-data.get_consensus",
       "macro-data.get_economic_calendar",
+      "macro-data.get_event_calendar",
       "macro-data.get_macro_series",
+      "macro-data.get_policy_pricing",
       "macro-data.get_previous",
       "macro-data.get_rate_data",
+      "macro-data.get_rate_repricing",
       "macro-data.get_release",
       "macro-data.get_revision",
+      "macro-data.get_two_year_yield",
+      "market-data.get_cnh_context",
+      "market-data.get_cross_legs",
       "market-data.get_historical_data",
       "market-data.get_market_status",
       "market-data.get_ohlc",
       "market-data.get_quote",
       "market-data.get_session",
-      "market-data.get_spread"
+      "market-data.get_session_levels",
+      "market-data.get_session_vwap",
+      "market-data.get_spread",
+      "market-data.get_tick_volume",
+      "market-data.get_wti_context"
     ],
     "HERMES": [
       "broker-read.get_account",
@@ -40,17 +50,27 @@
       "macro-data.get_central_bank_data",
       "macro-data.get_consensus",
       "macro-data.get_economic_calendar",
+      "macro-data.get_event_calendar",
       "macro-data.get_macro_series",
+      "macro-data.get_policy_pricing",
       "macro-data.get_previous",
       "macro-data.get_rate_data",
+      "macro-data.get_rate_repricing",
       "macro-data.get_release",
       "macro-data.get_revision",
+      "macro-data.get_two_year_yield",
+      "market-data.get_cnh_context",
+      "market-data.get_cross_legs",
       "market-data.get_historical_data",
       "market-data.get_market_status",
       "market-data.get_ohlc",
       "market-data.get_quote",
       "market-data.get_session",
+      "market-data.get_session_levels",
+      "market-data.get_session_vwap",
       "market-data.get_spread",
+      "market-data.get_tick_volume",
+      "market-data.get_wti_context",
       "portfolio.get_correlations",
       "portfolio.get_daily_state",
       "portfolio.get_exposure_by_currency",
@@ -61,13 +81,18 @@
       "portfolio.get_theme_exposure",
       "portfolio.get_unrealized_pnl",
       "risk.calculate_position_size",
+      "risk.evaluate_session_gate",
       "risk.evaluate_trade",
       "risk.get_daily_risk",
       "risk.get_portfolio_risk",
       "risk.get_remaining_budget",
       "risk.get_risk_state",
+      "risk.get_statistical_regulator",
       "risk.get_trade_slots",
+      "risk.get_trading_day_state",
+      "technical-analysis.evaluate_intraday_setup",
       "technical-analysis.evaluate_setup_metrics",
+      "technical-analysis.get_asia_range",
       "technical-analysis.get_atr",
       "technical-analysis.get_bollinger",
       "technical-analysis.get_candlestick_patterns",
@@ -75,7 +100,10 @@
       "technical-analysis.get_dow_structure",
       "technical-analysis.get_ema",
       "technical-analysis.get_indicators",
+      "technical-analysis.get_intraday_map",
+      "technical-analysis.get_post_news_levels",
       "technical-analysis.get_rsi",
+      "technical-analysis.get_session_vwap",
       "technical-analysis.get_swings",
       "technical-analysis.get_technical_snapshot",
       "technical-analysis.get_zones"
@@ -85,12 +113,18 @@
       "broker-read.get_fills",
       "broker-read.get_orders",
       "broker-read.get_positions",
+      "market-data.get_cnh_context",
+      "market-data.get_cross_legs",
       "market-data.get_historical_data",
       "market-data.get_market_status",
       "market-data.get_ohlc",
       "market-data.get_quote",
       "market-data.get_session",
+      "market-data.get_session_levels",
+      "market-data.get_session_vwap",
       "market-data.get_spread",
+      "market-data.get_tick_volume",
+      "market-data.get_wti_context",
       "portfolio.get_correlations",
       "portfolio.get_daily_state",
       "portfolio.get_exposure_by_currency",
@@ -101,11 +135,14 @@
       "portfolio.get_theme_exposure",
       "portfolio.get_unrealized_pnl",
       "risk.calculate_position_size",
+      "risk.evaluate_session_gate",
       "risk.get_daily_risk",
       "risk.get_portfolio_risk",
       "risk.get_remaining_budget",
       "risk.get_risk_state",
-      "risk.get_trade_slots"
+      "risk.get_statistical_regulator",
+      "risk.get_trade_slots",
+      "risk.get_trading_day_state"
     ],
     "POST_TRADE_AGENT": [
       "experience.find_similar_trades",
@@ -114,17 +151,27 @@
       "macro-data.get_central_bank_data",
       "macro-data.get_consensus",
       "macro-data.get_economic_calendar",
+      "macro-data.get_event_calendar",
       "macro-data.get_macro_series",
+      "macro-data.get_policy_pricing",
       "macro-data.get_previous",
       "macro-data.get_rate_data",
+      "macro-data.get_rate_repricing",
       "macro-data.get_release",
       "macro-data.get_revision",
+      "macro-data.get_two_year_yield",
+      "market-data.get_cnh_context",
+      "market-data.get_cross_legs",
       "market-data.get_historical_data",
       "market-data.get_market_status",
       "market-data.get_ohlc",
       "market-data.get_quote",
       "market-data.get_session",
+      "market-data.get_session_levels",
+      "market-data.get_session_vwap",
       "market-data.get_spread",
+      "market-data.get_tick_volume",
+      "market-data.get_wti_context",
       "portfolio.get_correlations",
       "portfolio.get_daily_state",
       "portfolio.get_exposure_by_currency",
@@ -135,12 +182,17 @@
       "portfolio.get_theme_exposure",
       "portfolio.get_unrealized_pnl",
       "risk.calculate_position_size",
+      "risk.evaluate_session_gate",
       "risk.get_daily_risk",
       "risk.get_portfolio_risk",
       "risk.get_remaining_budget",
       "risk.get_risk_state",
+      "risk.get_statistical_regulator",
       "risk.get_trade_slots",
+      "risk.get_trading_day_state",
+      "technical-analysis.evaluate_intraday_setup",
       "technical-analysis.evaluate_setup_metrics",
+      "technical-analysis.get_asia_range",
       "technical-analysis.get_atr",
       "technical-analysis.get_bollinger",
       "technical-analysis.get_candlestick_patterns",
@@ -148,7 +200,10 @@
       "technical-analysis.get_dow_structure",
       "technical-analysis.get_ema",
       "technical-analysis.get_indicators",
+      "technical-analysis.get_intraday_map",
+      "technical-analysis.get_post_news_levels",
       "technical-analysis.get_rsi",
+      "technical-analysis.get_session_vwap",
       "technical-analysis.get_swings",
       "technical-analysis.get_technical_snapshot",
       "technical-analysis.get_zones"
@@ -164,17 +219,27 @@
       "macro-data.get_central_bank_data",
       "macro-data.get_consensus",
       "macro-data.get_economic_calendar",
+      "macro-data.get_event_calendar",
       "macro-data.get_macro_series",
+      "macro-data.get_policy_pricing",
       "macro-data.get_previous",
       "macro-data.get_rate_data",
+      "macro-data.get_rate_repricing",
       "macro-data.get_release",
       "macro-data.get_revision",
+      "macro-data.get_two_year_yield",
+      "market-data.get_cnh_context",
+      "market-data.get_cross_legs",
       "market-data.get_historical_data",
       "market-data.get_market_status",
       "market-data.get_ohlc",
       "market-data.get_quote",
       "market-data.get_session",
+      "market-data.get_session_levels",
+      "market-data.get_session_vwap",
       "market-data.get_spread",
+      "market-data.get_tick_volume",
+      "market-data.get_wti_context",
       "portfolio.get_correlations",
       "portfolio.get_daily_state",
       "portfolio.get_exposure_by_currency",
@@ -185,12 +250,17 @@
       "portfolio.get_theme_exposure",
       "portfolio.get_unrealized_pnl",
       "risk.calculate_position_size",
+      "risk.evaluate_session_gate",
       "risk.get_daily_risk",
       "risk.get_portfolio_risk",
       "risk.get_remaining_budget",
       "risk.get_risk_state",
+      "risk.get_statistical_regulator",
       "risk.get_trade_slots",
+      "risk.get_trading_day_state",
+      "technical-analysis.evaluate_intraday_setup",
       "technical-analysis.evaluate_setup_metrics",
+      "technical-analysis.get_asia_range",
       "technical-analysis.get_atr",
       "technical-analysis.get_bollinger",
       "technical-analysis.get_candlestick_patterns",
@@ -198,19 +268,30 @@
       "technical-analysis.get_dow_structure",
       "technical-analysis.get_ema",
       "technical-analysis.get_indicators",
+      "technical-analysis.get_intraday_map",
+      "technical-analysis.get_post_news_levels",
       "technical-analysis.get_rsi",
+      "technical-analysis.get_session_vwap",
       "technical-analysis.get_swings",
       "technical-analysis.get_technical_snapshot",
       "technical-analysis.get_zones"
     ],
     "TECHNICAL_AGENT": [
+      "market-data.get_cnh_context",
+      "market-data.get_cross_legs",
       "market-data.get_historical_data",
       "market-data.get_market_status",
       "market-data.get_ohlc",
       "market-data.get_quote",
       "market-data.get_session",
+      "market-data.get_session_levels",
+      "market-data.get_session_vwap",
       "market-data.get_spread",
+      "market-data.get_tick_volume",
+      "market-data.get_wti_context",
+      "technical-analysis.evaluate_intraday_setup",
       "technical-analysis.evaluate_setup_metrics",
+      "technical-analysis.get_asia_range",
       "technical-analysis.get_atr",
       "technical-analysis.get_bollinger",
       "technical-analysis.get_candlestick_patterns",
@@ -218,7 +299,10 @@
       "technical-analysis.get_dow_structure",
       "technical-analysis.get_ema",
       "technical-analysis.get_indicators",
+      "technical-analysis.get_intraday_map",
+      "technical-analysis.get_post_news_levels",
       "technical-analysis.get_rsi",
+      "technical-analysis.get_session_vwap",
       "technical-analysis.get_swings",
       "technical-analysis.get_technical_snapshot",
       "technical-analysis.get_zones"
@@ -228,17 +312,27 @@
       "macro-data.get_central_bank_data",
       "macro-data.get_consensus",
       "macro-data.get_economic_calendar",
+      "macro-data.get_event_calendar",
       "macro-data.get_macro_series",
+      "macro-data.get_policy_pricing",
       "macro-data.get_previous",
       "macro-data.get_rate_data",
+      "macro-data.get_rate_repricing",
       "macro-data.get_release",
       "macro-data.get_revision",
+      "macro-data.get_two_year_yield",
+      "market-data.get_cnh_context",
+      "market-data.get_cross_legs",
       "market-data.get_historical_data",
       "market-data.get_market_status",
       "market-data.get_ohlc",
       "market-data.get_quote",
       "market-data.get_session",
+      "market-data.get_session_levels",
+      "market-data.get_session_vwap",
       "market-data.get_spread",
+      "market-data.get_tick_volume",
+      "market-data.get_wti_context",
       "portfolio.get_correlations",
       "portfolio.get_daily_state",
       "portfolio.get_exposure_by_currency",
@@ -249,12 +343,17 @@
       "portfolio.get_theme_exposure",
       "portfolio.get_unrealized_pnl",
       "risk.calculate_position_size",
+      "risk.evaluate_session_gate",
       "risk.get_daily_risk",
       "risk.get_portfolio_risk",
       "risk.get_remaining_budget",
       "risk.get_risk_state",
+      "risk.get_statistical_regulator",
       "risk.get_trade_slots",
+      "risk.get_trading_day_state",
+      "technical-analysis.evaluate_intraday_setup",
       "technical-analysis.evaluate_setup_metrics",
+      "technical-analysis.get_asia_range",
       "technical-analysis.get_atr",
       "technical-analysis.get_bollinger",
       "technical-analysis.get_candlestick_patterns",
@@ -262,7 +361,10 @@
       "technical-analysis.get_dow_structure",
       "technical-analysis.get_ema",
       "technical-analysis.get_indicators",
+      "technical-analysis.get_intraday_map",
+      "technical-analysis.get_post_news_levels",
       "technical-analysis.get_rsi",
+      "technical-analysis.get_session_vwap",
       "technical-analysis.get_swings",
       "technical-analysis.get_technical_snapshot",
       "technical-analysis.get_zones"
@@ -272,11 +374,11 @@
     "broker-read": "1.0.0",
     "broker-write": "1.0.0",
     "experience": "1.0.0",
-    "macro-data": "1.0.0",
-    "market-data": "1.0.0",
+    "macro-data": "1.1.0",
+    "market-data": "1.1.0",
     "portfolio": "1.0.0",
-    "risk": "1.0.0",
-    "technical-analysis": "1.0.0"
+    "risk": "1.1.0",
+    "technical-analysis": "1.1.0"
   },
   "servers": [
     "market-data",
@@ -2550,10 +2652,43 @@
             "title": "DowRegime",
             "type": "string"
           },
+          "DriverType": {
+            "description": "Nature du driver du jour (section 4.5).\n\nQuestion centrale : « quelle histoire le marche est-il en train de trader\naujourd'hui ? »",
+            "enum": [
+              "INFLATION",
+              "EMPLOYMENT",
+              "CENTRAL_BANK",
+              "RATES",
+              "RISK_ON",
+              "RISK_OFF",
+              "COMMODITY",
+              "CHINA",
+              "TECHNICAL_LIQUIDITY",
+              "MIXED",
+              "NONE"
+            ],
+            "title": "DriverType",
+            "type": "string"
+          },
           "Pair": {
             "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
             "pattern": "^[A-Z]{3}_[A-Z]{3}$",
             "title": "Pair",
+            "type": "string"
+          },
+          "PostNewsState": {
+            "description": "Machine d'etat post-news (section 10.4).\n\n« Hermes ne trade jamais le spike » : aucun etat ne permet d'executer\nentre `EVENT_RELEASED` et `WAIT_TECHNICAL_RETEST`.",
+            "enum": [
+              "PRE_EVENT_BLACKOUT",
+              "EVENT_RELEASED",
+              "SPIKE_OBSERVATION",
+              "REACTION_ANALYSIS",
+              "PLAN_UPDATED",
+              "WAIT_TECHNICAL_RETEST",
+              "READY",
+              "EXPIRED"
+            ],
+            "title": "PostNewsState",
             "type": "string"
           },
           "SimilarTradesQuery": {
@@ -2660,10 +2795,38 @@
             "title": "SimilarTradesQuery",
             "type": "object"
           },
+          "TimeStopVerdict": {
+            "description": "Reponse a la question du time stop (section 14.2).\n\n> Le trade a-t-il encore une raison d'exister dans sa fenetre ?",
+            "enum": [
+              "KEEP",
+              "CLOSE",
+              "FORCED_BY_FLAT"
+            ],
+            "title": "TimeStopVerdict",
+            "type": "string"
+          },
           "TradeFeatures": {
             "additionalProperties": false,
             "description": "Vecteur structure d'un trade clos (PLAN section 105).\n\nIndexe a la cloture (MASTER section 46, etape 13). Tous les champs sont\nfacultatifs sauf l'identite : un trade dont on ignore le regime macro\nreste comparable sur les autres axes, et `None` se filtre explicitement.",
             "properties": {
+              "asia_range_context": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "ABOVE_ASIA_RANGE",
+                      "INSIDE_ASIA_RANGE",
+                      "BELOW_ASIA_RANGE",
+                      "ASIA_RANGE_UNAVAILABLE"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Asia Range Context"
+              },
               "atr_percentile": {
                 "anyOf": [
                   {
@@ -2679,6 +2842,19 @@
                 ],
                 "default": null,
                 "title": "Atr Percentile"
+              },
+              "blackout_distance": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Blackout Distance"
               },
               "closed_at": {
                 "format": "date-time",
@@ -2703,6 +2879,20 @@
                 "title": "Created At",
                 "type": "string"
               },
+              "day_of_week": {
+                "anyOf": [
+                  {
+                    "maximum": 6,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Day Of Week"
+              },
               "decision_quality": {
                 "anyOf": [
                   {
@@ -2719,6 +2909,30 @@
               },
               "direction": {
                 "$ref": "#/$defs/Direction"
+              },
+              "driver_of_day": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/DriverType"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "entry_window": {
+                "anyOf": [
+                  {
+                    "pattern": "^\\d{2}:\\d{2}-\\d{2}:\\d{2}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Entry Window"
               },
               "fundamental_regime": {
                 "anyOf": [
@@ -2785,6 +2999,24 @@
               "pair": {
                 "$ref": "#/$defs/Pair"
               },
+              "pdh_pdl_context": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "ABOVE_PDH",
+                      "INSIDE_PREVIOUS_RANGE",
+                      "BELOW_PDL",
+                      "PDH_PDL_UNAVAILABLE"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Pdh Pdl Context"
+              },
               "planned_rr": {
                 "anyOf": [
                   {
@@ -2805,6 +3037,17 @@
                 "minLength": 1,
                 "title": "Position Id",
                 "type": "string"
+              },
+              "post_news_context": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/PostNewsState"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
               },
               "realized_r": {
                 "anyOf": [
@@ -2868,12 +3111,60 @@
                 ],
                 "default": null
               },
+              "time_stop_result": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/TimeStopVerdict"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "time_to_flat": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Time To Flat"
+              },
               "timeframes": {
                 "items": {
                   "type": "string"
                 },
                 "title": "Timeframes",
                 "type": "array"
+              },
+              "trading_day_id": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Trading Day Id"
+              },
+              "trading_phase": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/TradingPhase"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
               },
               "updated_at": {
                 "format": "date-time",
@@ -2896,6 +3187,38 @@
                   }
                 ],
                 "default": null
+              },
+              "vwap_context": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "ABOVE_VWAP",
+                      "AT_VWAP",
+                      "BELOW_VWAP",
+                      "VWAP_UNAVAILABLE"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Vwap Context"
+              },
+              "watchlist_rank": {
+                "anyOf": [
+                  {
+                    "maximum": 6,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Watchlist Rank"
               }
             },
             "required": [
@@ -2916,6 +3239,29 @@
               "FLAT"
             ],
             "title": "TradeOutcome",
+            "type": "string"
+          },
+          "TradingPhase": {
+            "description": "Phase de la journee, deduite de l'heure de Paris (plan section 3.5).",
+            "enum": [
+              "RESET",
+              "ASIA_SENTINEL",
+              "MORNING_BRIEF",
+              "LONDON_PREOPEN",
+              "LONDON_PRIME",
+              "MIDDAY",
+              "US_NEWS_BLACKOUT",
+              "LONDON_NY_OVERLAP",
+              "NY_AFTERNOON",
+              "FOMC_OBSERVATION",
+              "ENTRY_CLOSED",
+              "PRE_FLAT",
+              "MANDATORY_FLAT",
+              "JOURNAL",
+              "WEEKLY_REVIEW",
+              "CLOSED"
+            ],
+            "title": "TradingPhase",
             "type": "string"
           },
           "VolatilityState": {
@@ -3698,6 +4044,221 @@
         "REVIEW_AGENT",
         "WATCHER"
       ],
+      "description": "Publications datees et tierees, dans la forme attendue par les blackouts. Aucune source de calendrier n'est branchee.",
+      "input_schema": {
+        "$defs": {
+          "EventTier": {
+            "description": "Importance d'une publication macro (section 5.3).",
+            "enum": [
+              "TIER_1",
+              "TIER_2",
+              "TIER_3"
+            ],
+            "title": "EventTier",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
+          },
+          "currencies": {
+            "items": {
+              "pattern": "^[A-Z]{3}$",
+              "type": "string"
+            },
+            "title": "Currencies",
+            "type": "array"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "tiers": {
+            "items": {
+              "$ref": "#/$defs/EventTier"
+            },
+            "title": "Tiers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "EventCalendarQuery",
+        "type": "object"
+      },
+      "name": "get_event_calendar",
+      "output_schema": {
+        "$defs": {
+          "CalendarEvent": {
+            "additionalProperties": false,
+            "description": "Publication datee, dans la forme exacte qu'attend le blackout.\n\nLes quatre champs `event_id`, `currency`, `category` et `tier` sont ceux de\n`engines.calendar.ScheduledEvent` : la politique de silence se lit sur la\ncategorie et le tier, la paire concernee sur la devise. Un evenement rendu\nici alimente donc directement `evaluate_session_gate` sans traduction\nintermediaire ou une convention pourrait se perdre.\n\n`scheduled_at_utc` est l'horaire **reel** publie par la source, jamais un\nhoraire typique : une publication decalee d'une demi-heure rendrait un\ntableau statique faux au moment exact ou il compte.",
+            "properties": {
+              "category": {
+                "minLength": 1,
+                "title": "Category",
+                "type": "string"
+              },
+              "currency": {
+                "pattern": "^[A-Z]{3}$",
+                "title": "Currency",
+                "type": "string"
+              },
+              "event_id": {
+                "minLength": 1,
+                "title": "Event Id",
+                "type": "string"
+              },
+              "indicator": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Indicator"
+              },
+              "provenance": {
+                "$ref": "#/$defs/DataProvenance"
+              },
+              "scheduled_at_utc": {
+                "format": "date-time",
+                "title": "Scheduled At Utc",
+                "type": "string"
+              },
+              "tier": {
+                "$ref": "#/$defs/EventTier"
+              }
+            },
+            "required": [
+              "event_id",
+              "currency",
+              "category",
+              "tier",
+              "scheduled_at_utc",
+              "provenance"
+            ],
+            "title": "CalendarEvent",
+            "type": "object"
+          },
+          "DataProvenance": {
+            "additionalProperties": false,
+            "description": "Enveloppe point-in-time obligatoire de toute donnee macro.",
+            "properties": {
+              "effective_at": {
+                "format": "date-time",
+                "title": "Effective At",
+                "type": "string"
+              },
+              "published_at": {
+                "format": "date-time",
+                "title": "Published At",
+                "type": "string"
+              },
+              "retrieved_at": {
+                "format": "date-time",
+                "title": "Retrieved At",
+                "type": "string"
+              },
+              "revision": {
+                "default": 0,
+                "minimum": 0,
+                "title": "Revision",
+                "type": "integer"
+              },
+              "source": {
+                "minLength": 1,
+                "title": "Source",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "published_at",
+              "effective_at",
+              "retrieved_at"
+            ],
+            "title": "DataProvenance",
+            "type": "object"
+          },
+          "EventTier": {
+            "description": "Importance d'une publication macro (section 5.3).",
+            "enum": [
+              "TIER_1",
+              "TIER_2",
+              "TIER_3"
+            ],
+            "title": "EventTier",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/$defs/CalendarEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "as_of"
+        ],
+        "title": "EventCalendarWindow",
+        "type": "object"
+      },
+      "qualified_name": "macro-data.get_event_calendar",
+      "server": "macro-data"
+    },
+    {
+      "access": "READ",
+      "allowed_roles": [
+        "FUNDAMENTAL_AGENT",
+        "HERMES",
+        "POST_TRADE_AGENT",
+        "REVIEW_AGENT",
+        "WATCHER"
+      ],
       "description": "Serie macroeconomique sur un intervalle, en millesime point-in-time.",
       "input_schema": {
         "additionalProperties": false,
@@ -3882,6 +4443,238 @@
         "type": "object"
       },
       "qualified_name": "macro-data.get_macro_series",
+      "server": "macro-data"
+    },
+    {
+      "access": "READ",
+      "allowed_roles": [
+        "FUNDAMENTAL_AGENT",
+        "HERMES",
+        "POST_TRADE_AGENT",
+        "REVIEW_AGENT",
+        "WATCHER"
+      ],
+      "description": "Trajectoire de politique monetaire pricee par le marche. Aucune source de taux n'est branchee.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "horizon_months": {
+            "default": 12,
+            "maximum": 36,
+            "minimum": 1,
+            "title": "Horizon Months",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency"
+        ],
+        "title": "PolicyPricingQuery",
+        "type": "object"
+      },
+      "name": "get_policy_pricing",
+      "output_schema": {
+        "$defs": {
+          "DataProvenance": {
+            "additionalProperties": false,
+            "description": "Enveloppe point-in-time obligatoire de toute donnee macro.",
+            "properties": {
+              "effective_at": {
+                "format": "date-time",
+                "title": "Effective At",
+                "type": "string"
+              },
+              "published_at": {
+                "format": "date-time",
+                "title": "Published At",
+                "type": "string"
+              },
+              "retrieved_at": {
+                "format": "date-time",
+                "title": "Retrieved At",
+                "type": "string"
+              },
+              "revision": {
+                "default": 0,
+                "minimum": 0,
+                "title": "Revision",
+                "type": "integer"
+              },
+              "source": {
+                "minLength": 1,
+                "title": "Source",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "published_at",
+              "effective_at",
+              "retrieved_at"
+            ],
+            "title": "DataProvenance",
+            "type": "object"
+          },
+          "PolicyMeetingPricing": {
+            "additionalProperties": false,
+            "description": "Ce que le marche price pour une reunion donnee.",
+            "properties": {
+              "cut_probability": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                        "type": "string"
+                      }
+                    ],
+                    "ge": 0,
+                    "le": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Cut Probability"
+              },
+              "hike_probability": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                        "type": "string"
+                      }
+                    ],
+                    "ge": 0,
+                    "le": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Hike Probability"
+              },
+              "implied_rate_pct": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                    "type": "string"
+                  }
+                ],
+                "title": "Implied Rate Pct"
+              },
+              "meeting_date": {
+                "format": "date",
+                "title": "Meeting Date",
+                "type": "string"
+              },
+              "priced_change_bp": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                    "type": "string"
+                  }
+                ],
+                "title": "Priced Change Bp"
+              }
+            },
+            "required": [
+              "meeting_date",
+              "implied_rate_pct",
+              "priced_change_bp"
+            ],
+            "title": "PolicyMeetingPricing",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Trajectoire de politique monetaire pricee par le marche.\n\n« Demander ce qui n'etait pas deja price » suppose de savoir ce qui l'est :\nc'est l'objet de cet outil. Il decrit un etat de marche, il ne juge ni la\ntrajectoire ni sa credibilite.",
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "current_rate_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Current Rate Pct"
+          },
+          "horizon_months": {
+            "minimum": 1,
+            "title": "Horizon Months",
+            "type": "integer"
+          },
+          "meetings": {
+            "items": {
+              "$ref": "#/$defs/PolicyMeetingPricing"
+            },
+            "title": "Meetings",
+            "type": "array"
+          },
+          "provenance": {
+            "$ref": "#/$defs/DataProvenance"
+          }
+        },
+        "required": [
+          "currency",
+          "as_of",
+          "horizon_months",
+          "provenance"
+        ],
+        "title": "PolicyPricing",
+        "type": "object"
+      },
+      "qualified_name": "macro-data.get_policy_pricing",
       "server": "macro-data"
     },
     {
@@ -4201,6 +4994,181 @@
         "type": "object"
       },
       "qualified_name": "macro-data.get_rate_data",
+      "server": "macro-data"
+    },
+    {
+      "access": "READ",
+      "allowed_roles": [
+        "FUNDAMENTAL_AGENT",
+        "HERMES",
+        "POST_TRADE_AGENT",
+        "REVIEW_AGENT",
+        "WATCHER"
+      ],
+      "description": "Deplacement des courbes de taux par devise sur une fenetre. Aucune source de taux n'est branchee.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
+          },
+          "currencies": {
+            "items": {
+              "pattern": "^[A-Z]{3}$",
+              "type": "string"
+            },
+            "title": "Currencies",
+            "type": "array"
+          },
+          "lookback_hours": {
+            "default": 24,
+            "maximum": 720,
+            "minimum": 1,
+            "title": "Lookback Hours",
+            "type": "integer"
+          }
+        },
+        "title": "RateRepricingQuery",
+        "type": "object"
+      },
+      "name": "get_rate_repricing",
+      "output_schema": {
+        "$defs": {
+          "DataProvenance": {
+            "additionalProperties": false,
+            "description": "Enveloppe point-in-time obligatoire de toute donnee macro.",
+            "properties": {
+              "effective_at": {
+                "format": "date-time",
+                "title": "Effective At",
+                "type": "string"
+              },
+              "published_at": {
+                "format": "date-time",
+                "title": "Published At",
+                "type": "string"
+              },
+              "retrieved_at": {
+                "format": "date-time",
+                "title": "Retrieved At",
+                "type": "string"
+              },
+              "revision": {
+                "default": 0,
+                "minimum": 0,
+                "title": "Revision",
+                "type": "integer"
+              },
+              "source": {
+                "minLength": 1,
+                "title": "Source",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "published_at",
+              "effective_at",
+              "retrieved_at"
+            ],
+            "title": "DataProvenance",
+            "type": "object"
+          },
+          "RateRepricingMove": {
+            "additionalProperties": false,
+            "description": "Deplacement d'un point de courbe sur la fenetre demandee.",
+            "properties": {
+              "change_bp": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                    "type": "string"
+                  }
+                ],
+                "title": "Change Bp"
+              },
+              "currency": {
+                "pattern": "^[A-Z]{3}$",
+                "title": "Currency",
+                "type": "string"
+              },
+              "level_pct": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Level Pct"
+              },
+              "provenance": {
+                "$ref": "#/$defs/DataProvenance"
+              },
+              "tenor": {
+                "minLength": 1,
+                "title": "Tenor",
+                "type": "string"
+              }
+            },
+            "required": [
+              "currency",
+              "tenor",
+              "change_bp",
+              "provenance"
+            ],
+            "title": "RateRepricingMove",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Repricing compare des courbes, entree du brief de 07h00.\n\nL'ecart de repricing entre deux devises est ce qui donne son sens a un\nscore relatif : `PairScore(A/B) = Score(A) - Score(B)`. Rendre les\ndeplacements bruts, devise par devise, laisse la soustraction a la couche\nqui connait la paire.",
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "lookback_hours": {
+            "minimum": 1,
+            "title": "Lookback Hours",
+            "type": "integer"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/$defs/RateRepricingMove"
+            },
+            "title": "Moves",
+            "type": "array"
+          }
+        },
+        "required": [
+          "as_of",
+          "lookback_hours"
+        ],
+        "title": "RateRepricing",
+        "type": "object"
+      },
+      "qualified_name": "macro-data.get_rate_repricing",
       "server": "macro-data"
     },
     {
@@ -4595,6 +5563,707 @@
       },
       "qualified_name": "macro-data.get_revision",
       "server": "macro-data"
+    },
+    {
+      "access": "READ",
+      "allowed_roles": [
+        "FUNDAMENTAL_AGENT",
+        "HERMES",
+        "POST_TRADE_AGENT",
+        "REVIEW_AGENT",
+        "WATCHER"
+      ],
+      "description": "Rendement souverain 2 ans d'une devise et son deplacement. Aucune source de taux n'est branchee.",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "lookback_hours": {
+            "default": 24,
+            "maximum": 720,
+            "minimum": 1,
+            "title": "Lookback Hours",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency"
+        ],
+        "title": "TwoYearYieldQuery",
+        "type": "object"
+      },
+      "name": "get_two_year_yield",
+      "output_schema": {
+        "$defs": {
+          "DataProvenance": {
+            "additionalProperties": false,
+            "description": "Enveloppe point-in-time obligatoire de toute donnee macro.",
+            "properties": {
+              "effective_at": {
+                "format": "date-time",
+                "title": "Effective At",
+                "type": "string"
+              },
+              "published_at": {
+                "format": "date-time",
+                "title": "Published At",
+                "type": "string"
+              },
+              "retrieved_at": {
+                "format": "date-time",
+                "title": "Retrieved At",
+                "type": "string"
+              },
+              "revision": {
+                "default": 0,
+                "minimum": 0,
+                "title": "Revision",
+                "type": "integer"
+              },
+              "source": {
+                "minLength": 1,
+                "title": "Source",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "published_at",
+              "effective_at",
+              "retrieved_at"
+            ],
+            "title": "DataProvenance",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Rendement souverain 2 ans d'une devise (strategie fondamentale).\n\nLe 2 ans est le point de courbe qui porte les anticipations de politique\nmonetaire : c'est lui que la strategie interroge pour savoir si le marche\nobligataire confirme ou contredit la lecture du prix. `change_bp` reste\n`None` quand la fenetre ne contient pas deux observations — un deplacement\nde zero point de base affirmerait une stabilite que personne n'a mesuree.",
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "change_bp": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Change Bp"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "lookback_hours": {
+            "minimum": 1,
+            "title": "Lookback Hours",
+            "type": "integer"
+          },
+          "provenance": {
+            "$ref": "#/$defs/DataProvenance"
+          },
+          "yield_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Yield Pct"
+          }
+        },
+        "required": [
+          "currency",
+          "as_of",
+          "yield_pct",
+          "lookback_hours",
+          "provenance"
+        ],
+        "title": "TwoYearYield",
+        "type": "object"
+      },
+      "qualified_name": "macro-data.get_two_year_yield",
+      "server": "macro-data"
+    },
+    {
+      "access": "READ",
+      "allowed_roles": [
+        "FUNDAMENTAL_AGENT",
+        "HERMES",
+        "PORTFOLIO_AGENT",
+        "POST_TRADE_AGENT",
+        "REVIEW_AGENT",
+        "TECHNICAL_AGENT",
+        "WATCHER"
+      ],
+      "description": "Contexte Chine pour AUD et NZD : variation de USD/CNH, plus PMI et sentiment si l'appelant les connait. Aucune source n'est devinee.",
+      "input_schema": {
+        "$defs": {
+          "SafeHavenContext": {
+            "description": "Regime de risque global (section 6.8).",
+            "enum": [
+              "RISK_ON",
+              "RISK_OFF",
+              "NEUTRAL",
+              "UNKNOWN"
+            ],
+            "title": "SafeHavenContext",
+            "type": "string"
+          },
+          "Timeframe": {
+            "description": "Unites de temps. La strategie technique travaille sur W1/D1/H4/H1.",
+            "enum": [
+              "M1",
+              "M5",
+              "M15",
+              "M30",
+              "H1",
+              "H4",
+              "D1",
+              "W1"
+            ],
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Arguments de `get_cnh_context`.\n\nLe CNH est un prix : l'outil le lit dans les bougies. Le PMI et le\nsentiment asiatique sont des donnees macro, sans source branchee. Ils sont\ndonc acceptes de l'appelant **s'il les connait**, et restent absents sinon\n— jamais deduits du CNH, ce qui reviendrait a fabriquer une donnee macro a\npartir d'un prix.",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
+          },
+          "asian_sentiment": {
+            "$ref": "#/$defs/SafeHavenContext",
+            "default": "UNKNOWN"
+          },
+          "china_pmi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "China Pmi"
+          },
+          "count": {
+            "default": 24,
+            "maximum": 2000,
+            "minimum": 2,
+            "title": "Count",
+            "type": "integer"
+          },
+          "timeframe": {
+            "$ref": "#/$defs/Timeframe",
+            "default": "H1"
+          }
+        },
+        "title": "ChinaQuery",
+        "type": "object"
+      },
+      "name": "get_cnh_context",
+      "output_schema": {
+        "$defs": {
+          "SafeHavenContext": {
+            "description": "Regime de risque global (section 6.8).",
+            "enum": [
+              "RISK_ON",
+              "RISK_OFF",
+              "NEUTRAL",
+              "UNKNOWN"
+            ],
+            "title": "SafeHavenContext",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Contexte Chine pour AUD et NZD (plan section 6.10).\n\nConvention de signe explicite : `cnh_change_pct` est la variation de\n**USD/CNH**. Une hausse est donc un yuan plus faible, c'est-a-dire une\npression sur AUD et NZD. Sans cette convention ecrite, le signe se\nretournerait silencieusement au premier changement de fournisseur.",
+        "properties": {
+          "asian_sentiment": {
+            "$ref": "#/$defs/SafeHavenContext",
+            "default": "UNKNOWN"
+          },
+          "china_pmi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "China Pmi"
+          },
+          "cnh_change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cnh Change Pct"
+          },
+          "evidence": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "pmi_expansion": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Pmi Expansion"
+          },
+          "pressured_currencies": {
+            "default": [],
+            "items": {
+              "pattern": "^[A-Z]{3}$",
+              "type": "string"
+            },
+            "title": "Pressured Currencies",
+            "type": "array"
+          },
+          "schema_version": {
+            "default": "1.0.0",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "supported_currencies": {
+            "default": [],
+            "items": {
+              "pattern": "^[A-Z]{3}$",
+              "type": "string"
+            },
+            "title": "Supported Currencies",
+            "type": "array"
+          }
+        },
+        "title": "ChinaContext",
+        "type": "object"
+      },
+      "qualified_name": "market-data.get_cnh_context",
+      "server": "market-data"
+    },
+    {
+      "access": "READ",
+      "allowed_roles": [
+        "FUNDAMENTAL_AGENT",
+        "HERMES",
+        "PORTFOLIO_AGENT",
+        "POST_TRADE_AGENT",
+        "REVIEW_AGENT",
+        "TECHNICAL_AGENT",
+        "WATCHER"
+      ],
+      "description": "Jambes en dollar d'une croix et leur sens observe ; verdict mecanique de triangulation si la direction de la croix est fournie.",
+      "input_schema": {
+        "$defs": {
+          "Direction": {
+            "enum": [
+              "LONG",
+              "SHORT"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "Pair": {
+            "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+            "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+            "title": "Pair",
+            "type": "string"
+          },
+          "Timeframe": {
+            "description": "Unites de temps. La strategie technique travaille sur W1/D1/H4/H1.",
+            "enum": [
+              "M1",
+              "M5",
+              "M15",
+              "M30",
+              "H1",
+              "H4",
+              "D1",
+              "W1"
+            ],
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Arguments de `get_cross_legs`.\n\n`cross_direction` est optionnel : sans lui, l'outil se contente de rendre\nles deux jambes observees. Avec lui, il ajoute le verdict mecanique de\ntriangulation — un constat de coherence, jamais une autorisation.",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
+          },
+          "count": {
+            "default": 48,
+            "maximum": 2000,
+            "minimum": 2,
+            "title": "Count",
+            "type": "integer"
+          },
+          "cross_direction": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Direction"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "pair": {
+            "$ref": "#/$defs/Pair"
+          },
+          "timeframe": {
+            "$ref": "#/$defs/Timeframe",
+            "default": "H1"
+          }
+        },
+        "required": [
+          "pair"
+        ],
+        "title": "CrossLegsQuery",
+        "type": "object"
+      },
+      "name": "get_cross_legs",
+      "output_schema": {
+        "$defs": {
+          "CrossTriangulation": {
+            "additionalProperties": false,
+            "description": "Coherence d'une croix avec ses deux jambes en dollar (section 6.11).\n\n> Une croix n'est jamais un marche independant : c'est un produit de deux\n> jambes.\n\n`leg_a`/`leg_b` sont `None` quand la triangulation ne s'applique pas\n(paire deja en dollar) ou quand une devise sort du perimetre : dans les\ndeux cas le verdict est `UNKNOWN` et `detail` dit lequel des deux.",
+            "properties": {
+              "detail": {
+                "default": "",
+                "title": "Detail",
+                "type": "string"
+              },
+              "leg_a": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Pair"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "leg_b": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Pair"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "pair": {
+                "$ref": "#/$defs/Pair"
+              },
+              "schema_version": {
+                "default": "1.0.0",
+                "pattern": "^\\d+\\.\\d+\\.\\d+$",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "verdict": {
+                "$ref": "#/$defs/TriangulationVerdict",
+                "default": "UNKNOWN"
+              }
+            },
+            "required": [
+              "pair"
+            ],
+            "title": "CrossTriangulation",
+            "type": "object"
+          },
+          "Direction": {
+            "enum": [
+              "LONG",
+              "SHORT"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "LegObservation": {
+            "additionalProperties": false,
+            "description": "Mouvement observe sur une jambe en dollar.\n\n`direction` vaut `None` quand la jambe n'a pas bouge ou n'a pas pu etre\nlue : la triangulation traite alors la jambe comme non observee et rend\n`UNKNOWN`, ce qui est une information et non un feu vert.",
+            "properties": {
+              "candle_count": {
+                "minimum": 0,
+                "title": "Candle Count",
+                "type": "integer"
+              },
+              "change": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Change"
+              },
+              "direction": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Direction"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "last": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Price"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "pair": {
+                "$ref": "#/$defs/Pair"
+              },
+              "reference": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Price"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              }
+            },
+            "required": [
+              "pair",
+              "candle_count"
+            ],
+            "title": "LegObservation",
+            "type": "object"
+          },
+          "Pair": {
+            "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+            "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+            "title": "Pair",
+            "type": "string"
+          },
+          "Price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "description": "Prix strictement positif, serialise comme un decimal.\n\nLe type sous-jacent est `Decimal` et non `float` : sur le Forex une erreur\nd'arrondi au 5e chiffre change la distance au stop, donc la taille de\nposition (MASTER section 52).",
+            "title": "Price"
+          },
+          "Timeframe": {
+            "description": "Unites de temps. La strategie technique travaille sur W1/D1/H4/H1.",
+            "enum": [
+              "M1",
+              "M5",
+              "M15",
+              "M30",
+              "H1",
+              "H4",
+              "D1",
+              "W1"
+            ],
+            "title": "Timeframe",
+            "type": "string"
+          },
+          "TriangulationVerdict": {
+            "description": "Coherence d'une croix avec ses deux jambes (section 6.11).\n\n« Une croix n'est jamais un marche independant : c'est un produit de deux\njambes. »",
+            "enum": [
+              "COHERENT",
+              "MIXED",
+              "INCOHERENT",
+              "UNKNOWN"
+            ],
+            "title": "TriangulationVerdict",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Les deux jambes en dollar d'une croix (plan section 6.11).\n\n« Une croix n'est jamais un marche independant : c'est un produit de deux\njambes. » L'outil fournit la matiere du controle ; il ne decide rien.\n\n`applicable` est faux pour une paire qui contient deja le dollar — elle\n*est* une jambe — ou dont une devise sort de la hierarchie de cotation\nconnue. Le motif est alors dans `warnings`.",
+        "properties": {
+          "applicable": {
+            "title": "Applicable",
+            "type": "boolean"
+          },
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "cross": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/LegObservation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "leg_a": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/LegObservation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "leg_b": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/LegObservation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "pair": {
+            "$ref": "#/$defs/Pair"
+          },
+          "timeframe": {
+            "$ref": "#/$defs/Timeframe"
+          },
+          "triangulation": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CrossTriangulation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pair",
+          "as_of",
+          "timeframe",
+          "applicable"
+        ],
+        "title": "CrossLegs",
+        "type": "object"
+      },
+      "qualified_name": "market-data.get_cross_legs",
+      "server": "market-data"
     },
     {
       "access": "READ",
@@ -5367,6 +7036,475 @@
         "TECHNICAL_AGENT",
         "WATCHER"
       ],
+      "description": "PDH, PDL et extremes de la session en cours. Un niveau non calculable est absent et explique, jamais remplace.",
+      "input_schema": {
+        "$defs": {
+          "Pair": {
+            "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+            "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+            "title": "Pair",
+            "type": "string"
+          },
+          "Timeframe": {
+            "description": "Unites de temps. La strategie technique travaille sur W1/D1/H4/H1.",
+            "enum": [
+              "M1",
+              "M5",
+              "M15",
+              "M30",
+              "H1",
+              "H4",
+              "D1",
+              "W1"
+            ],
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Socle des outils qui lisent une serie de bougies cloturees.",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
+          },
+          "count": {
+            "default": 500,
+            "maximum": 2000,
+            "minimum": 1,
+            "title": "Count",
+            "type": "integer"
+          },
+          "pair": {
+            "$ref": "#/$defs/Pair"
+          },
+          "timeframe": {
+            "$ref": "#/$defs/Timeframe",
+            "default": "M15"
+          }
+        },
+        "required": [
+          "pair"
+        ],
+        "title": "SeriesQuery",
+        "type": "object"
+      },
+      "name": "get_session_levels",
+      "output_schema": {
+        "$defs": {
+          "IntradayLevel": {
+            "additionalProperties": false,
+            "description": "Un niveau de la carte du jour (plan sections 9.1 a 9.5).\n\nL'identite metier d'un niveau est `(pair, valid_for, type)` : il n'y a\nqu'un PDH par paire et par journee. Aucun identifiant aleatoire n'est\ngenere, pour que deux constructions de la meme carte sur les memes bougies\nsoient identiques octet pour octet.",
+            "properties": {
+              "broken_at": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Broken At"
+              },
+              "computed_at": {
+                "format": "date-time",
+                "title": "Computed At",
+                "type": "string"
+              },
+              "pair": {
+                "$ref": "#/$defs/Pair"
+              },
+              "price": {
+                "$ref": "#/$defs/Price"
+              },
+              "schema_version": {
+                "default": "1.0.0",
+                "pattern": "^\\d+\\.\\d+\\.\\d+$",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "score": {
+                "anyOf": [
+                  {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Score"
+              },
+              "source_timeframe": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Timeframe"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "touched_at": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Touched At"
+              },
+              "type": {
+                "$ref": "#/$defs/IntradayLevelType"
+              },
+              "valid_for": {
+                "format": "date",
+                "title": "Valid For",
+                "type": "string"
+              },
+              "zone_id": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Zone Id"
+              }
+            },
+            "required": [
+              "pair",
+              "type",
+              "price",
+              "valid_for",
+              "computed_at"
+            ],
+            "title": "IntradayLevel",
+            "type": "object"
+          },
+          "IntradayLevelType": {
+            "description": "Types de niveaux de la carte intraday (section 4.8).",
+            "enum": [
+              "PDH",
+              "PDL",
+              "ASIA_HIGH",
+              "ASIA_LOW",
+              "SESSION_HIGH",
+              "SESSION_LOW",
+              "H4_OVERNIGHT_SUPPORT",
+              "H4_OVERNIGHT_RESISTANCE",
+              "SESSION_VWAP",
+              "POST_NEWS_HIGH",
+              "POST_NEWS_LOW",
+              "POST_NEWS_RETEST",
+              "LIQUIDITY_POOL"
+            ],
+            "title": "IntradayLevelType",
+            "type": "string"
+          },
+          "Pair": {
+            "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+            "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+            "title": "Pair",
+            "type": "string"
+          },
+          "Price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "description": "Prix strictement positif, serialise comme un decimal.\n\nLe type sous-jacent est `Decimal` et non `float` : sur le Forex une erreur\nd'arrondi au 5e chiffre change la distance au stop, donc la taille de\nposition (MASTER section 52).",
+            "title": "Price"
+          },
+          "Timeframe": {
+            "description": "Unites de temps. La strategie technique travaille sur W1/D1/H4/H1.",
+            "enum": [
+              "M1",
+              "M5",
+              "M15",
+              "M30",
+              "H1",
+              "H4",
+              "D1",
+              "W1"
+            ],
+            "title": "Timeframe",
+            "type": "string"
+          },
+          "TradingSession": {
+            "description": "Sessions de marche, base des statistiques segmentees (section 17.4).",
+            "enum": [
+              "ASIA",
+              "LONDON",
+              "OVERLAP",
+              "NEW_YORK",
+              "OFF_SESSION"
+            ],
+            "title": "TradingSession",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Extremes de reference de la journee (plan sections 9.2 et 9.4).\n\nPDH et PDL sont mesures sur la **journee ouvree precedente** au sens du\ncalendrier : le PDH du lundi est celui du vendredi, seance americaine\ncomprise. Les extremes de session, eux, sont vivants et se deplacent tant\nque la session dure.\n\nUn niveau qui n'a pas pu etre calcule est **absent** de `levels` et\nexplique dans `warnings`. Il n'est jamais remplace par le dernier prix\nconnu : un PDH invente deplacerait un stop.",
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "levels": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/IntradayLevel"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "pair": {
+            "$ref": "#/$defs/Pair"
+          },
+          "session": {
+            "$ref": "#/$defs/TradingSession"
+          },
+          "trading_date": {
+            "format": "date",
+            "title": "Trading Date",
+            "type": "string"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pair",
+          "as_of",
+          "trading_date",
+          "session"
+        ],
+        "title": "SessionLevels",
+        "type": "object"
+      },
+      "qualified_name": "market-data.get_session_levels",
+      "server": "market-data"
+    },
+    {
+      "access": "READ",
+      "allowed_roles": [
+        "FUNDAMENTAL_AGENT",
+        "HERMES",
+        "PORTFOLIO_AGENT",
+        "POST_TRADE_AGENT",
+        "REVIEW_AGENT",
+        "TECHNICAL_AGENT",
+        "WATCHER"
+      ],
+      "description": "VWAP de la session en cours, ou son indisponibilite motivee. Le VWAP ne declenche jamais seul.",
+      "input_schema": {
+        "$defs": {
+          "Pair": {
+            "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+            "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+            "title": "Pair",
+            "type": "string"
+          },
+          "Timeframe": {
+            "description": "Unites de temps. La strategie technique travaille sur W1/D1/H4/H1.",
+            "enum": [
+              "M1",
+              "M5",
+              "M15",
+              "M30",
+              "H1",
+              "H4",
+              "D1",
+              "W1"
+            ],
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Socle des outils qui lisent une serie de bougies cloturees.",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
+          },
+          "count": {
+            "default": 500,
+            "maximum": 2000,
+            "minimum": 1,
+            "title": "Count",
+            "type": "integer"
+          },
+          "pair": {
+            "$ref": "#/$defs/Pair"
+          },
+          "timeframe": {
+            "$ref": "#/$defs/Timeframe",
+            "default": "M15"
+          }
+        },
+        "required": [
+          "pair"
+        ],
+        "title": "SeriesQuery",
+        "type": "object"
+      },
+      "name": "get_session_vwap",
+      "output_schema": {
+        "$defs": {
+          "DataQualityStatus": {
+            "description": "Fraicheur et fiabilite d'une donnee (section 5.6).\n\nUne donnee critique absente ne devient jamais une valeur plausible : elle\nremonte a Hermes en `ANALYSIS_DEGRADED`.",
+            "enum": [
+              "FRESH",
+              "STALE",
+              "MISSING",
+              "INCONSISTENT"
+            ],
+            "title": "DataQualityStatus",
+            "type": "string"
+          },
+          "Pair": {
+            "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+            "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+            "title": "Pair",
+            "type": "string"
+          },
+          "Price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "description": "Prix strictement positif, serialise comme un decimal.\n\nLe type sous-jacent est `Decimal` et non `float` : sur le Forex une erreur\nd'arrondi au 5e chiffre change la distance au stop, donc la taille de\nposition (MASTER section 52).",
+            "title": "Price"
+          }
+        },
+        "additionalProperties": false,
+        "description": "VWAP de session et sa qualite de donnee (plan section 9.6).\n\nLe spot Forex n'a pas de volume centralise : la seule mesure disponible\nest le volume broker de `Candle.volume`, parfois absent, parfois constant\n(donc synthetique). Le modele refuse de porter une valeur des que le\nstatut n'est pas `FRESH` — c'est le `VWAP_UNAVAILABLE` du document, rendu\nnon contournable.\n\nRappel du document : « VWAP ne declenche jamais seul. »",
+        "properties": {
+          "computed_at": {
+            "format": "date-time",
+            "title": "Computed At",
+            "type": "string"
+          },
+          "pair": {
+            "$ref": "#/$defs/Pair"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Reason"
+          },
+          "samples": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Samples",
+            "type": "integer"
+          },
+          "schema_version": {
+            "default": "1.0.0",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/$defs/DataQualityStatus",
+            "default": "MISSING"
+          },
+          "trading_date": {
+            "format": "date",
+            "title": "Trading Date",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Price"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "pair",
+          "trading_date",
+          "computed_at"
+        ],
+        "title": "SessionVwap",
+        "type": "object"
+      },
+      "qualified_name": "market-data.get_session_vwap",
+      "server": "market-data"
+    },
+    {
+      "access": "READ",
+      "allowed_roles": [
+        "FUNDAMENTAL_AGENT",
+        "HERMES",
+        "PORTFOLIO_AGENT",
+        "POST_TRADE_AGENT",
+        "REVIEW_AGENT",
+        "TECHNICAL_AGENT",
+        "WATCHER"
+      ],
       "description": "Ecart bid/ask courant. Aucune source de cotation n'est branchee.",
       "input_schema": {
         "$defs": {
@@ -5460,6 +7598,362 @@
         "type": "object"
       },
       "qualified_name": "market-data.get_spread",
+      "server": "market-data"
+    },
+    {
+      "access": "READ",
+      "allowed_roles": [
+        "FUNDAMENTAL_AGENT",
+        "HERMES",
+        "PORTFOLIO_AGENT",
+        "POST_TRADE_AGENT",
+        "REVIEW_AGENT",
+        "TECHNICAL_AGENT",
+        "WATCHER"
+      ],
+      "description": "Volume broker d'une serie et sa qualite. Le spot Forex n'a pas de volume centralise : la mesure ne va jamais sans son degre de confiance.",
+      "input_schema": {
+        "$defs": {
+          "Pair": {
+            "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+            "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+            "title": "Pair",
+            "type": "string"
+          },
+          "Timeframe": {
+            "description": "Unites de temps. La strategie technique travaille sur W1/D1/H4/H1.",
+            "enum": [
+              "M1",
+              "M5",
+              "M15",
+              "M30",
+              "H1",
+              "H4",
+              "D1",
+              "W1"
+            ],
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Socle des outils qui lisent une serie de bougies cloturees.",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
+          },
+          "count": {
+            "default": 500,
+            "maximum": 2000,
+            "minimum": 1,
+            "title": "Count",
+            "type": "integer"
+          },
+          "pair": {
+            "$ref": "#/$defs/Pair"
+          },
+          "timeframe": {
+            "$ref": "#/$defs/Timeframe",
+            "default": "M15"
+          }
+        },
+        "required": [
+          "pair"
+        ],
+        "title": "SeriesQuery",
+        "type": "object"
+      },
+      "name": "get_tick_volume",
+      "output_schema": {
+        "$defs": {
+          "DataQualityStatus": {
+            "description": "Fraicheur et fiabilite d'une donnee (section 5.6).\n\nUne donnee critique absente ne devient jamais une valeur plausible : elle\nremonte a Hermes en `ANALYSIS_DEGRADED`.",
+            "enum": [
+              "FRESH",
+              "STALE",
+              "MISSING",
+              "INCONSISTENT"
+            ],
+            "title": "DataQualityStatus",
+            "type": "string"
+          },
+          "Pair": {
+            "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+            "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+            "title": "Pair",
+            "type": "string"
+          },
+          "Timeframe": {
+            "description": "Unites de temps. La strategie technique travaille sur W1/D1/H4/H1.",
+            "enum": [
+              "M1",
+              "M5",
+              "M15",
+              "M30",
+              "H1",
+              "H4",
+              "D1",
+              "W1"
+            ],
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Volume broker d'une serie, avec sa qualite (strategie technique).\n\nLe spot Forex n'a **aucun volume centralise** : `Candle.volume` porte un\ntick volume propre au broker, parfois absent, parfois rigoureusement\nconstant. Cet outil rend donc la mesure et son degre de confiance dans le\nmeme objet, jamais un chiffre nu qu'un LLM lirait comme un volume de\nmarche.\n\n`total` et `average` restent `None` des que `status` n'est pas `FRESH` :\nune somme calculee sur une serie trouee serait une sous-estimation\npresentee comme une mesure.",
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Average"
+          },
+          "candle_count": {
+            "minimum": 0,
+            "title": "Candle Count",
+            "type": "integer"
+          },
+          "distinct_values": {
+            "minimum": 0,
+            "title": "Distinct Values",
+            "type": "integer"
+          },
+          "missing": {
+            "minimum": 0,
+            "title": "Missing",
+            "type": "integer"
+          },
+          "pair": {
+            "$ref": "#/$defs/Pair"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Reason"
+          },
+          "samples": {
+            "minimum": 0,
+            "title": "Samples",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/$defs/DataQualityStatus",
+            "default": "MISSING"
+          },
+          "timeframe": {
+            "$ref": "#/$defs/Timeframe"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Total"
+          }
+        },
+        "required": [
+          "pair",
+          "timeframe",
+          "as_of",
+          "candle_count",
+          "samples",
+          "missing",
+          "distinct_values"
+        ],
+        "title": "TickVolumeReport",
+        "type": "object"
+      },
+      "qualified_name": "market-data.get_tick_volume",
+      "server": "market-data"
+    },
+    {
+      "access": "READ",
+      "allowed_roles": [
+        "FUNDAMENTAL_AGENT",
+        "HERMES",
+        "PORTFOLIO_AGENT",
+        "POST_TRADE_AGENT",
+        "REVIEW_AGENT",
+        "TECHNICAL_AGENT",
+        "WATCHER"
+      ],
+      "description": "Contexte petrole : variation du WTI et effet potentiel sur le CAD. Le WTI ne declenche jamais seul une position.",
+      "input_schema": {
+        "$defs": {
+          "Timeframe": {
+            "description": "Unites de temps. La strategie technique travaille sur W1/D1/H4/H1.",
+            "enum": [
+              "M1",
+              "M5",
+              "M15",
+              "M30",
+              "H1",
+              "H4",
+              "D1",
+              "W1"
+            ],
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
+          },
+          "count": {
+            "default": 24,
+            "maximum": 2000,
+            "minimum": 2,
+            "title": "Count",
+            "type": "integer"
+          },
+          "timeframe": {
+            "$ref": "#/$defs/Timeframe",
+            "default": "H1"
+          }
+        },
+        "title": "CommodityQuery",
+        "type": "object"
+      },
+      "name": "get_wti_context",
+      "output_schema": {
+        "$defs": {
+          "Pair": {
+            "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+            "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+            "title": "Pair",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Contexte matiere premiere, WTI -> CAD (plan section 6.9).\n\n> Le WTI ne declenche jamais seul une position.\n\nLe modele ne porte donc **aucun verdict directionnel** : il dit quelle\ndevise est soutenue ou sous pression, et laisse le setup technique, le\nRisk Engine et Hermes faire le reste.",
+        "properties": {
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Change Pct"
+          },
+          "commodity": {
+            "minLength": 1,
+            "title": "Commodity",
+            "type": "string"
+          },
+          "evidence": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "move_is_significant": {
+            "default": false,
+            "title": "Move Is Significant",
+            "type": "boolean"
+          },
+          "pressured_currencies": {
+            "default": [],
+            "items": {
+              "pattern": "^[A-Z]{3}$",
+              "type": "string"
+            },
+            "title": "Pressured Currencies",
+            "type": "array"
+          },
+          "schema_version": {
+            "default": "1.0.0",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "supported_currencies": {
+            "default": [],
+            "items": {
+              "pattern": "^[A-Z]{3}$",
+              "type": "string"
+            },
+            "title": "Supported Currencies",
+            "type": "array"
+          },
+          "watched_pairs": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/Pair"
+            },
+            "title": "Watched Pairs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "commodity"
+        ],
+        "title": "CommodityContext",
+        "type": "object"
+      },
+      "qualified_name": "market-data.get_wti_context",
       "server": "market-data"
     },
     {
@@ -8544,6 +11038,414 @@
     {
       "access": "READ",
       "allowed_roles": [
+        "HERMES",
+        "PORTFOLIO_AGENT",
+        "POST_TRADE_AGENT",
+        "REVIEW_AGENT",
+        "WATCHER"
+      ],
+      "description": "Verdict horaire du calendrier et freins de session. Une liste de motifs vide ne vaut pas autorisation de trader.",
+      "input_schema": {
+        "$defs": {
+          "EventTier": {
+            "description": "Importance d'une publication macro (section 5.3).",
+            "enum": [
+              "TIER_1",
+              "TIER_2",
+              "TIER_3"
+            ],
+            "title": "EventTier",
+            "type": "string"
+          },
+          "LiquidityTier": {
+            "description": "Hierarchie de liquidite (section 6.12), hard gate.\n\nLe tier 3 est exclu en version 1 : « spreads et gaps incompatibles avec\nun risk engine serieux ».",
+            "enum": [
+              "TIER_1",
+              "TIER_2",
+              "TIER_3"
+            ],
+            "title": "LiquidityTier",
+            "type": "string"
+          },
+          "Pair": {
+            "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+            "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+            "title": "Pair",
+            "type": "string"
+          },
+          "RegulatorState": {
+            "description": "Regulateur statistique de risque (sections 11.6 et 17.3).\n\n« Ca transforme le kill switch binaire en regulateur progressif. »",
+            "enum": [
+              "NORMAL",
+              "REDUCED",
+              "STOPPED_REVIEW"
+            ],
+            "title": "RegulatorState",
+            "type": "string"
+          },
+          "ScheduledEventInput": {
+            "additionalProperties": false,
+            "description": "Publication datee transmise a un outil, image de `ScheduledEvent`.\n\n`engines.calendar.ScheduledEvent` est une dataclass : elle n'expose aucun\nschema JSON et ne peut donc pas etre un argument d'outil. Ce modele en est\nl'image validee, et `to_event` la seule traduction du systeme — deux\nconversions ecrites separement finiraient par diverger sur la casse d'une\ncategorie ou le nom d'un tier, c'est-a-dire sur la duree d'un silence.\n\nAucun champ n'a de valeur par defaut : un evenement dont la categorie ou le\ntier serait devine ici recevrait une fenetre de silence choisie par ce\nmodule plutot que par le calendrier. C'est au calendrier de decider qu'un\ntier inconnu retombe sur le tier 1 — couvrir de trop coute une fenetre\nd'inaction, couvrir de moins coute un spike.",
+            "properties": {
+              "category": {
+                "minLength": 1,
+                "title": "Category",
+                "type": "string"
+              },
+              "currency": {
+                "pattern": "^[A-Z]{3}$",
+                "title": "Currency",
+                "type": "string"
+              },
+              "event_id": {
+                "minLength": 1,
+                "title": "Event Id",
+                "type": "string"
+              },
+              "scheduled_at_utc": {
+                "format": "date-time",
+                "title": "Scheduled At Utc",
+                "type": "string"
+              },
+              "tier": {
+                "$ref": "#/$defs/EventTier"
+              }
+            },
+            "required": [
+              "event_id",
+              "currency",
+              "category",
+              "tier",
+              "scheduled_at_utc"
+            ],
+            "title": "ScheduledEventInput",
+            "type": "object"
+          },
+          "TriangulationVerdict": {
+            "description": "Coherence d'une croix avec ses deux jambes (section 6.11).\n\n« Une croix n'est jamais un marche independant : c'est un produit de deux\njambes. »",
+            "enum": [
+              "COHERENT",
+              "MIXED",
+              "INCOHERENT",
+              "UNKNOWN"
+            ],
+            "title": "TriangulationVerdict",
+            "type": "string"
+          },
+          "VetoStrength": {
+            "description": "Force du veto du biais de fond (section 6.3).\n\nLe biais ne declenche jamais un trade ; il peut seulement freiner.",
+            "enum": [
+              "NONE",
+              "SOFT",
+              "HARD"
+            ],
+            "title": "VetoStrength",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Arguments des onze controles de session (plan section 11.7).\n\nChaque champ vient du composant qui fait autorite et qu'un serveur MCP ne\npeut pas interroger : le tier de liquidite de la classification\nd'instruments, les trois identifiants du Morning Brief, le veto et la\ntriangulation de l'analyse fondamentale. Les defauts sont **refusants** —\nun tier absent vaut « non tradable », jamais « probablement tier 1 » :\nun refus coute une occasion, une hypothese coute une position.\n\n`events` alimente le blackout. Sans lui, la fenetre de silence n'a pas ete\nverifiee, et le rapport le dit plutot que de laisser croire au silence.",
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "At"
+          },
+          "background_veto": {
+            "$ref": "#/$defs/VetoStrength",
+            "default": "NONE"
+          },
+          "conditional_plan_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Conditional Plan Id"
+          },
+          "critical_asian_event": {
+            "default": false,
+            "title": "Critical Asian Event",
+            "type": "boolean"
+          },
+          "events": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/ScheduledEventInput"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "liquidity_tier": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/LiquidityTier"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "morning_brief_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Morning Brief Id"
+          },
+          "pair": {
+            "$ref": "#/$defs/Pair"
+          },
+          "regulator": {
+            "$ref": "#/$defs/RegulatorState",
+            "default": "NORMAL"
+          },
+          "triangulation": {
+            "$ref": "#/$defs/TriangulationVerdict",
+            "default": "UNKNOWN"
+          },
+          "watchlist_entry_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Watchlist Entry Id"
+          }
+        },
+        "required": [
+          "pair"
+        ],
+        "title": "SessionGateQuery",
+        "type": "object"
+      },
+      "name": "evaluate_session_gate",
+      "output_schema": {
+        "$defs": {
+          "NoTradeReason": {
+            "description": "Codes de refus journalises (section 16.2).\n\n« Un bon refus doit etre journalise » : sans ces codes, le systeme ne\nsaurait pas distinguer une journee sans opportunite d'une journee ou il\ns'est bloque lui-meme.",
+            "enum": [
+              "BLACKOUT",
+              "NO_EDGE",
+              "RANGE_REGIME",
+              "LIQUIDITY_TIER",
+              "WINDOW_CLOSED",
+              "BACKGROUND_VETO",
+              "RR_TOO_LOW",
+              "STOP_TOO_LARGE",
+              "CROSS_INCOHERENT",
+              "RISK_LOCK",
+              "NO_CONFIRMATION",
+              "TIME_TO_FLAT_INSUFFICIENT",
+              "NOT_IN_WATCHLIST"
+            ],
+            "title": "NoTradeReason",
+            "type": "string"
+          },
+          "Pair": {
+            "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+            "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+            "title": "Pair",
+            "type": "string"
+          },
+          "TradingGateEvaluation": {
+            "additionalProperties": false,
+            "description": "Verdict horaire et contextuel sur une paire (plan section 6, controles 4-9).\n\nPurement deterministe : aucun LLM n'intervient. Le champ `reasons` porte\nles codes de refus, pas une phrase — c'est ce qui rend les statistiques de\nNO_TRADE exploitables.",
+            "properties": {
+              "allowed": {
+                "title": "Allowed",
+                "type": "boolean"
+              },
+              "at": {
+                "format": "date-time",
+                "title": "At",
+                "type": "string"
+              },
+              "blackout_ends_at": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Blackout Ends At"
+              },
+              "calendar_fingerprint": {
+                "pattern": "^[0-9a-f]{64}$",
+                "title": "Calendar Fingerprint",
+                "type": "string"
+              },
+              "next_window_opens_at": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Next Window Opens At"
+              },
+              "pair": {
+                "$ref": "#/$defs/Pair"
+              },
+              "phase": {
+                "$ref": "#/$defs/TradingPhase"
+              },
+              "reasons": {
+                "default": [],
+                "items": {
+                  "$ref": "#/$defs/NoTradeReason"
+                },
+                "title": "Reasons",
+                "type": "array"
+              },
+              "schema_version": {
+                "default": "1.0.0",
+                "pattern": "^\\d+\\.\\d+\\.\\d+$",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "seconds_to_entry_lock": {
+                "minimum": 0,
+                "title": "Seconds To Entry Lock",
+                "type": "integer"
+              },
+              "seconds_to_flat": {
+                "minimum": 0,
+                "title": "Seconds To Flat",
+                "type": "integer"
+              },
+              "session": {
+                "$ref": "#/$defs/TradingSession"
+              },
+              "trading_date": {
+                "format": "date",
+                "title": "Trading Date",
+                "type": "string"
+              }
+            },
+            "required": [
+              "pair",
+              "at",
+              "trading_date",
+              "phase",
+              "session",
+              "allowed",
+              "seconds_to_entry_lock",
+              "seconds_to_flat",
+              "calendar_fingerprint"
+            ],
+            "title": "TradingGateEvaluation",
+            "type": "object"
+          },
+          "TradingPhase": {
+            "description": "Phase de la journee, deduite de l'heure de Paris (plan section 3.5).",
+            "enum": [
+              "RESET",
+              "ASIA_SENTINEL",
+              "MORNING_BRIEF",
+              "LONDON_PREOPEN",
+              "LONDON_PRIME",
+              "MIDDAY",
+              "US_NEWS_BLACKOUT",
+              "LONDON_NY_OVERLAP",
+              "NY_AFTERNOON",
+              "FOMC_OBSERVATION",
+              "ENTRY_CLOSED",
+              "PRE_FLAT",
+              "MANDATORY_FLAT",
+              "JOURNAL",
+              "WEEKLY_REVIEW",
+              "CLOSED"
+            ],
+            "title": "TradingPhase",
+            "type": "string"
+          },
+          "TradingSession": {
+            "description": "Sessions de marche, base des statistiques segmentees (section 17.4).",
+            "enum": [
+              "ASIA",
+              "LONDON",
+              "OVERLAP",
+              "NEW_YORK",
+              "OFF_SESSION"
+            ],
+            "title": "TradingSession",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Verdict horaire du calendrier et freins de session du Risk Engine.\n\n`session_reasons` vide signifie « aucun frein de session » et **jamais**\n« trade autorise » : le budget, les verrous de journee, la geometrie et le\nsizing restent a evaluer par `evaluate_trade`, et le Risk Engine garde son\nveto. Aucun champ de ce modele ne porte de decision.\n\n`blackout_checked` est faux quand aucun evenement n'a ete transmis. La\ndistinction compte : « aucune publication en cours » et « publication non\nverifiee » ne donnent pas le meme droit d'entrer.",
+        "properties": {
+          "blackout_checked": {
+            "title": "Blackout Checked",
+            "type": "boolean"
+          },
+          "gate": {
+            "$ref": "#/$defs/TradingGateEvaluation"
+          },
+          "session_reasons": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/NoTradeReason"
+            },
+            "title": "Session Reasons",
+            "type": "array"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "gate",
+          "blackout_checked"
+        ],
+        "title": "SessionGateReport",
+        "type": "object"
+      },
+      "qualified_name": "risk.evaluate_session_gate",
+      "server": "risk"
+    },
+    {
+      "access": "READ",
+      "allowed_roles": [
         "HERMES"
       ],
       "description": "Verdict du Risk Engine sur une proposition. Ne rend jamais le jeton d'approbation.",
@@ -8742,7 +11644,7 @@
           },
           "StrategyVersionSet": {
             "additionalProperties": false,
-            "description": "Triplet de versions de strategie utilise par une analyse ou un trade.\n\nMASTER section 20 : chaque trade doit enregistrer les versions utilisees,\nafin de pouvoir repondre plusieurs mois plus tard a la question\n\"quelles regles s'appliquaient a ce trade ?\".",
+            "description": "Versions de strategie utilisees par une analyse ou un trade.\n\nMASTER section 20 : chaque trade doit enregistrer les versions utilisees,\nafin de pouvoir repondre plusieurs mois plus tard a la question\n\"quelles regles s'appliquaient a ce trade ?\".\n\n`routine` s'est ajoute avec l'enrichissement day trading : la journee\nlogique, les fenetres et le flat obligatoire changent le resultat d'un\ntrade autant qu'une regle de risque. Le champ porte un defaut pour que\nles trades anterieurs restent lisibles — ils ont ete pris sans routine.",
             "properties": {
               "fundamental": {
                 "pattern": "^\\d+\\.\\d+\\.\\d+$",
@@ -8752,6 +11654,12 @@
               "risk": {
                 "pattern": "^\\d+\\.\\d+\\.\\d+$",
                 "title": "Risk",
+                "type": "string"
+              },
+              "routine": {
+                "default": "0.0.0",
+                "pattern": "^\\d+\\.\\d+\\.\\d+$",
+                "title": "Routine",
                 "type": "string"
               },
               "technical": {
@@ -9538,7 +12446,7 @@
           },
           "StrategyVersionSet": {
             "additionalProperties": false,
-            "description": "Triplet de versions de strategie utilise par une analyse ou un trade.\n\nMASTER section 20 : chaque trade doit enregistrer les versions utilisees,\nafin de pouvoir repondre plusieurs mois plus tard a la question\n\"quelles regles s'appliquaient a ce trade ?\".",
+            "description": "Versions de strategie utilisees par une analyse ou un trade.\n\nMASTER section 20 : chaque trade doit enregistrer les versions utilisees,\nafin de pouvoir repondre plusieurs mois plus tard a la question\n\"quelles regles s'appliquaient a ce trade ?\".\n\n`routine` s'est ajoute avec l'enrichissement day trading : la journee\nlogique, les fenetres et le flat obligatoire changent le resultat d'un\ntrade autant qu'une regle de risque. Le champ porte un defaut pour que\nles trades anterieurs restent lisibles — ils ont ete pris sans routine.",
             "properties": {
               "fundamental": {
                 "pattern": "^\\d+\\.\\d+\\.\\d+$",
@@ -9548,6 +12456,12 @@
               "risk": {
                 "pattern": "^\\d+\\.\\d+\\.\\d+$",
                 "title": "Risk",
+                "type": "string"
+              },
+              "routine": {
+                "default": "0.0.0",
+                "pattern": "^\\d+\\.\\d+\\.\\d+$",
+                "title": "Routine",
                 "type": "string"
               },
               "technical": {
@@ -10362,6 +13276,286 @@
         "REVIEW_AGENT",
         "WATCHER"
       ],
+      "description": "Etat du regulateur statistique et multiplicateur de risque associe. Rien ne se conclut sous 30 trades.",
+      "input_schema": {
+        "additionalProperties": false,
+        "description": "Arguments du regulateur statistique.\n\nAucune serie de R n'est acceptee en argument : elle vient du depot des\ntrades clos. Un appelant qui pourrait fournir son propre echantillon\npourrait desserrer le regulateur en choisissant ses trades.",
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "At"
+          }
+        },
+        "title": "RegulatorQuery",
+        "type": "object"
+      },
+      "name": "get_statistical_regulator",
+      "output_schema": {
+        "$defs": {
+          "RegulatorState": {
+            "description": "Regulateur statistique de risque (sections 11.6 et 17.3).\n\n« Ca transforme le kill switch binaire en regulateur progressif. »",
+            "enum": [
+              "NORMAL",
+              "REDUCED",
+              "STOPPED_REVIEW"
+            ],
+            "title": "RegulatorState",
+            "type": "string"
+          },
+          "SegmentStatistics": {
+            "additionalProperties": false,
+            "description": "Esperance d'un segment (section 16.4), en R net.",
+            "properties": {
+              "confidence_high": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Confidence High"
+              },
+              "confidence_low": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Confidence Low"
+              },
+              "expectancy_r": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Expectancy R"
+              },
+              "max_drawdown_r": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Max Drawdown R"
+              },
+              "sample_size": {
+                "minimum": 0,
+                "title": "Sample Size",
+                "type": "integer"
+              },
+              "schema_version": {
+                "default": "1.0.0",
+                "pattern": "^\\d+\\.\\d+\\.\\d+$",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "segment": {
+                "minLength": 1,
+                "title": "Segment",
+                "type": "string"
+              },
+              "total_r": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                    "type": "string"
+                  }
+                ],
+                "default": "0",
+                "title": "Total R"
+              },
+              "win_rate": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Win Rate"
+              }
+            },
+            "required": [
+              "segment",
+              "sample_size"
+            ],
+            "title": "SegmentStatistics",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Etat du regulateur statistique (plan sections 11.6 et 17).\n\nIl ne modifie jamais la strategie : il ne touche qu'au multiplicateur de\nrisque. « Le risque peut etre reduit automatiquement sans modifier la\nstrategie » (critere de fin de la section 17.7).",
+        "properties": {
+          "correlation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Correlation Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "evaluated_at": {
+            "format": "date-time",
+            "title": "Evaluated At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "multiplier": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "default": "1",
+            "title": "Multiplier"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "sample_30": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SegmentStatistics"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "sample_40": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SegmentStatistics"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "schema_version": {
+            "default": "1.0.0",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "source": {
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/$defs/RegulatorState",
+            "default": "NORMAL"
+          },
+          "trading_date": {
+            "format": "date",
+            "title": "Trading Date",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source",
+          "trading_date",
+          "evaluated_at"
+        ],
+        "title": "RiskRegulatorState",
+        "type": "object"
+      },
+      "qualified_name": "risk.get_statistical_regulator",
+      "server": "risk"
+    },
+    {
+      "access": "READ",
+      "allowed_roles": [
+        "HERMES",
+        "PORTFOLIO_AGENT",
+        "POST_TRADE_AGENT",
+        "REVIEW_AGENT",
+        "WATCHER"
+      ],
       "description": "Places restantes : nouveaux trades du jour et positions ouvertes.",
       "input_schema": {
         "additionalProperties": false,
@@ -10437,6 +13631,861 @@
       },
       "qualified_name": "risk.get_trade_slots",
       "server": "risk"
+    },
+    {
+      "access": "READ",
+      "allowed_roles": [
+        "HERMES",
+        "PORTFOLIO_AGENT",
+        "POST_TRADE_AGENT",
+        "REVIEW_AGENT",
+        "WATCHER"
+      ],
+      "description": "Journee logique, avancement de la routine et jalons horaires (entry lock, pre-flat, flat obligatoire).",
+      "input_schema": {
+        "additionalProperties": false,
+        "description": "Instant d'observation, par defaut maintenant.",
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "At"
+          }
+        },
+        "title": "MomentOnlyQuery",
+        "type": "object"
+      },
+      "name": "get_trading_day_state",
+      "output_schema": {
+        "$defs": {
+          "DailyRoutineState": {
+            "additionalProperties": false,
+            "description": "Avancement de la machine de routine (plan section 12.2).\n\nDistinct de `TradingPhase`, qui est une lecture de l'horloge : quand la\nphase dit `LONDON_PRIME` et que l'etat dit encore `BRIEF_BUILDING`, la\njournee a pris du retard et cela doit se voir.",
+            "properties": {
+              "correlation_id": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Correlation Id"
+              },
+              "created_at": {
+                "format": "date-time",
+                "title": "Created At",
+                "type": "string"
+              },
+              "entered_at": {
+                "format": "date-time",
+                "title": "Entered At",
+                "type": "string"
+              },
+              "failure_reason": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Failure Reason"
+              },
+              "history": {
+                "default": [],
+                "items": {
+                  "$ref": "#/$defs/RoutineState"
+                },
+                "title": "History",
+                "type": "array"
+              },
+              "id": {
+                "format": "uuid",
+                "title": "Id",
+                "type": "string"
+              },
+              "phase": {
+                "$ref": "#/$defs/TradingPhase",
+                "default": "RESET"
+              },
+              "schema_version": {
+                "default": "1.0.0",
+                "pattern": "^\\d+\\.\\d+\\.\\d+$",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "source": {
+                "minLength": 1,
+                "title": "Source",
+                "type": "string"
+              },
+              "state": {
+                "$ref": "#/$defs/RoutineState",
+                "default": "CREATED"
+              },
+              "trading_date": {
+                "format": "date",
+                "title": "Trading Date",
+                "type": "string"
+              },
+              "trading_day_id": {
+                "format": "uuid",
+                "title": "Trading Day Id",
+                "type": "string"
+              },
+              "updated_at": {
+                "format": "date-time",
+                "title": "Updated At",
+                "type": "string"
+              },
+              "version": {
+                "default": 1,
+                "minimum": 1,
+                "title": "Version",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "source",
+              "trading_day_id",
+              "trading_date",
+              "entered_at"
+            ],
+            "title": "DailyRoutineState",
+            "type": "object"
+          },
+          "RoutineState": {
+            "description": "Etat de la machine de journee (plan section 12.2).",
+            "enum": [
+              "CREATED",
+              "RESET_CHECKS",
+              "ASIA_SENTINEL",
+              "BRIEF_BUILDING",
+              "BRIEF_VALIDATED",
+              "WATCHLIST_LOCKED",
+              "LONDON_PREOPEN",
+              "LONDON_PRIME",
+              "MIDDAY",
+              "US_BLACKOUT",
+              "OVERLAP",
+              "NY_AFTERNOON",
+              "FOMC_OBSERVATION",
+              "ENTRY_CLOSED",
+              "FLATTENING",
+              "JOURNALING",
+              "WEEKLY_REVIEW",
+              "COMPLETED",
+              "FAILED"
+            ],
+            "title": "RoutineState",
+            "type": "string"
+          },
+          "TradingDay": {
+            "additionalProperties": false,
+            "description": "Journee logique 23h00 -> 22h59:59 Paris (plan section 4.3).\n\n`trading_date` est l'identifiant metier : unique, c'est la cle que\nportent les compteurs de risque, les statistiques et le journal.",
+            "properties": {
+              "blocked_reason": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Blocked Reason"
+              },
+              "brief_id": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Brief Id"
+              },
+              "closed_at": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Closed At"
+              },
+              "correlation_id": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Correlation Id"
+              },
+              "created_at": {
+                "format": "date-time",
+                "title": "Created At",
+                "type": "string"
+              },
+              "ends_at_utc": {
+                "format": "date-time",
+                "title": "Ends At Utc",
+                "type": "string"
+              },
+              "id": {
+                "format": "uuid",
+                "title": "Id",
+                "type": "string"
+              },
+              "risk_state_id": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Risk State Id"
+              },
+              "routine_version": {
+                "pattern": "^\\d+\\.\\d+\\.\\d+$",
+                "title": "Routine Version",
+                "type": "string"
+              },
+              "schema_version": {
+                "default": "1.0.0",
+                "pattern": "^\\d+\\.\\d+\\.\\d+$",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "source": {
+                "minLength": 1,
+                "title": "Source",
+                "type": "string"
+              },
+              "starts_at_utc": {
+                "format": "date-time",
+                "title": "Starts At Utc",
+                "type": "string"
+              },
+              "status": {
+                "$ref": "#/$defs/TradingDayStatus",
+                "default": "OPEN"
+              },
+              "trading_date": {
+                "format": "date",
+                "title": "Trading Date",
+                "type": "string"
+              },
+              "updated_at": {
+                "format": "date-time",
+                "title": "Updated At",
+                "type": "string"
+              },
+              "version": {
+                "default": 1,
+                "minimum": 1,
+                "title": "Version",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "source",
+              "trading_date",
+              "starts_at_utc",
+              "ends_at_utc",
+              "routine_version"
+            ],
+            "title": "TradingDay",
+            "type": "object"
+          },
+          "TradingDayStatus": {
+            "description": "Etat d'une journee de trading (plan section 4.3).",
+            "enum": [
+              "OPEN",
+              "NO_TRADE_DEFAULT",
+              "CLOSED",
+              "FAILED"
+            ],
+            "title": "TradingDayStatus",
+            "type": "string"
+          },
+          "TradingPhase": {
+            "description": "Phase de la journee, deduite de l'heure de Paris (plan section 3.5).",
+            "enum": [
+              "RESET",
+              "ASIA_SENTINEL",
+              "MORNING_BRIEF",
+              "LONDON_PREOPEN",
+              "LONDON_PRIME",
+              "MIDDAY",
+              "US_NEWS_BLACKOUT",
+              "LONDON_NY_OVERLAP",
+              "NY_AFTERNOON",
+              "FOMC_OBSERVATION",
+              "ENTRY_CLOSED",
+              "PRE_FLAT",
+              "MANDATORY_FLAT",
+              "JOURNAL",
+              "WEEKLY_REVIEW",
+              "CLOSED"
+            ],
+            "title": "TradingPhase",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Journee logique, avancement de la routine et jalons horaires.\n\nDeux sources distinctes, volontairement gardees distinctes : la journee et\nla routine viennent de la base (elles sont ecrites par le reset de 23h00 et\npar le Scheduler), les jalons viennent du calendrier (ils sont purs et se\nrecalculent). Melanger les deux ferait passer un jalon calcule pour un fait\npersiste.\n\n`routine` a `None` signifie que la journee existe mais que sa machine de\nroutine n'a pas encore ete creee ; l'avertissement le dit. La phase reste\nlisible dans tous les cas, parce qu'elle ne depend que de l'horloge.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "entry_lock_at": {
+            "format": "date-time",
+            "title": "Entry Lock At",
+            "type": "string"
+          },
+          "flat_deadline_at": {
+            "format": "date-time",
+            "title": "Flat Deadline At",
+            "type": "string"
+          },
+          "friday_rule_active": {
+            "title": "Friday Rule Active",
+            "type": "boolean"
+          },
+          "next_boundary_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Next Boundary At"
+          },
+          "next_phase": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/TradingPhase"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "phase": {
+            "$ref": "#/$defs/TradingPhase"
+          },
+          "pre_flat_at": {
+            "format": "date-time",
+            "title": "Pre Flat At",
+            "type": "string"
+          },
+          "routine": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/DailyRoutineState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "seconds_to_flat": {
+            "minimum": 0,
+            "title": "Seconds To Flat",
+            "type": "integer"
+          },
+          "trading_day": {
+            "$ref": "#/$defs/TradingDay"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "at",
+          "trading_day",
+          "phase",
+          "entry_lock_at",
+          "pre_flat_at",
+          "flat_deadline_at",
+          "seconds_to_flat",
+          "friday_rule_active"
+        ],
+        "title": "TradingDayState",
+        "type": "object"
+      },
+      "qualified_name": "risk.get_trading_day_state",
+      "server": "risk"
+    },
+    {
+      "access": "READ",
+      "allowed_roles": [
+        "HERMES",
+        "POST_TRADE_AGENT",
+        "REVIEW_AGENT",
+        "TECHNICAL_AGENT",
+        "WATCHER"
+      ],
+      "description": "Presence de la geometrie d'un setup intraday. Rend un candidat ou un motif d'absence ; jamais un verdict de trade.",
+      "input_schema": {
+        "$defs": {
+          "Direction": {
+            "enum": [
+              "LONG",
+              "SHORT"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "EventTier": {
+            "description": "Importance d'une publication macro (section 5.3).",
+            "enum": [
+              "TIER_1",
+              "TIER_2",
+              "TIER_3"
+            ],
+            "title": "EventTier",
+            "type": "string"
+          },
+          "IntradaySetupType": {
+            "description": "Setups intraday ajoutes aux setups existants (sections 9.7 a 9.10).",
+            "enum": [
+              "ASIA_RANGE_BREAKOUT_RETEST",
+              "SWEEP_RECLAIM",
+              "INTRADAY_LEVEL_PULLBACK",
+              "ASIA_CONTINUATION"
+            ],
+            "title": "IntradaySetupType",
+            "type": "string"
+          },
+          "Pair": {
+            "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+            "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+            "title": "Pair",
+            "type": "string"
+          },
+          "Price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "description": "Prix strictement positif, serialise comme un decimal.\n\nLe type sous-jacent est `Decimal` et non `float` : sur le Forex une erreur\nd'arrondi au 5e chiffre change la distance au stop, donc la taille de\nposition (MASTER section 52).",
+            "title": "Price"
+          },
+          "ScheduledEventInput": {
+            "additionalProperties": false,
+            "description": "Publication datee transmise a un outil, image de `ScheduledEvent`.\n\n`engines.calendar.ScheduledEvent` est une dataclass : elle n'expose aucun\nschema JSON et ne peut donc pas etre un argument d'outil. Ce modele en est\nl'image validee, et `to_event` la seule traduction du systeme — deux\nconversions ecrites separement finiraient par diverger sur la casse d'une\ncategorie ou le nom d'un tier, c'est-a-dire sur la duree d'un silence.\n\nAucun champ n'a de valeur par defaut : un evenement dont la categorie ou le\ntier serait devine ici recevrait une fenetre de silence choisie par ce\nmodule plutot que par le calendrier. C'est au calendrier de decider qu'un\ntier inconnu retombe sur le tier 1 — couvrir de trop coute une fenetre\nd'inaction, couvrir de moins coute un spike.",
+            "properties": {
+              "category": {
+                "minLength": 1,
+                "title": "Category",
+                "type": "string"
+              },
+              "currency": {
+                "pattern": "^[A-Z]{3}$",
+                "title": "Currency",
+                "type": "string"
+              },
+              "event_id": {
+                "minLength": 1,
+                "title": "Event Id",
+                "type": "string"
+              },
+              "scheduled_at_utc": {
+                "format": "date-time",
+                "title": "Scheduled At Utc",
+                "type": "string"
+              },
+              "tier": {
+                "$ref": "#/$defs/EventTier"
+              }
+            },
+            "required": [
+              "event_id",
+              "currency",
+              "category",
+              "tier",
+              "scheduled_at_utc"
+            ],
+            "title": "ScheduledEventInput",
+            "type": "object"
+          },
+          "Timeframe": {
+            "description": "Unites de temps. La strategie technique travaille sur W1/D1/H4/H1.",
+            "enum": [
+              "M1",
+              "M5",
+              "M15",
+              "M30",
+              "H1",
+              "H4",
+              "D1",
+              "W1"
+            ],
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Arguments d'`evaluate_intraday_setup`.\n\nLes elements que le serveur ne peut pas observer sont des arguments\noptionnels, jamais des valeurs supposees : sans `events`, la fenetre de\nsilence n'est pas verifiable et le resultat le dit ; sans `spread`, la\ncondition de spread n'est pas verifiee et le candidat le porte.\n\n`target` est fourni par l'appelant parce que le choix de la cible depend de\nl'obstacle et du temps restant avant le flat, deux arbitrages qui\nn'appartiennent pas a un detecteur de geometrie.",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
+          },
+          "count": {
+            "default": 500,
+            "maximum": 2000,
+            "minimum": 50,
+            "title": "Count",
+            "type": "integer"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Direction"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "driver_direction": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Direction"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "events": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/ScheduledEventInput"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "max_spread": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                    "type": "string"
+                  }
+                ],
+                "ge": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Spread"
+          },
+          "pair": {
+            "$ref": "#/$defs/Pair"
+          },
+          "setup_type": {
+            "$ref": "#/$defs/IntradaySetupType"
+          },
+          "spread": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                    "type": "string"
+                  }
+                ],
+                "ge": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Spread"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Price"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "timeframe": {
+            "$ref": "#/$defs/Timeframe",
+            "default": "M15"
+          },
+          "trading_day_id": {
+            "format": "uuid",
+            "title": "Trading Day Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pair",
+          "trading_day_id",
+          "setup_type"
+        ],
+        "title": "IntradaySetupQuery",
+        "type": "object"
+      },
+      "name": "evaluate_intraday_setup",
+      "output_schema": {
+        "$defs": {
+          "Direction": {
+            "enum": [
+              "LONG",
+              "SHORT"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "IntradaySetupCandidate": {
+            "additionalProperties": false,
+            "description": "Candidat produit par un detecteur de setup (plan sections 9.7 a 9.10).\n\nCe n'est ni une decision, ni une proposition de trade : c'est le constat\nqu'une geometrie decrite par le document est presente. `confirmations`\nliste les conditions verifiees, `warnings` celles qui n'ont pas pu l'etre\nfaute de donnee — jamais une condition supposee vraie.",
+            "properties": {
+              "confirmations": {
+                "default": [],
+                "items": {
+                  "type": "string"
+                },
+                "title": "Confirmations",
+                "type": "array"
+              },
+              "detected_at": {
+                "format": "date-time",
+                "title": "Detected At",
+                "type": "string"
+              },
+              "direction": {
+                "$ref": "#/$defs/Direction"
+              },
+              "entry": {
+                "$ref": "#/$defs/Price"
+              },
+              "pair": {
+                "$ref": "#/$defs/Pair"
+              },
+              "quality_inputs": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "title": "Quality Inputs",
+                "type": "object"
+              },
+              "schema_version": {
+                "default": "1.0.0",
+                "pattern": "^\\d+\\.\\d+\\.\\d+$",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "setup_type": {
+                "$ref": "#/$defs/IntradaySetupType"
+              },
+              "stop": {
+                "$ref": "#/$defs/Price"
+              },
+              "suggested_target": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Price"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "warnings": {
+                "default": [],
+                "items": {
+                  "type": "string"
+                },
+                "title": "Warnings",
+                "type": "array"
+              }
+            },
+            "required": [
+              "pair",
+              "setup_type",
+              "direction",
+              "entry",
+              "stop",
+              "detected_at"
+            ],
+            "title": "IntradaySetupCandidate",
+            "type": "object"
+          },
+          "IntradaySetupType": {
+            "description": "Setups intraday ajoutes aux setups existants (sections 9.7 a 9.10).",
+            "enum": [
+              "ASIA_RANGE_BREAKOUT_RETEST",
+              "SWEEP_RECLAIM",
+              "INTRADAY_LEVEL_PULLBACK",
+              "ASIA_CONTINUATION"
+            ],
+            "title": "IntradaySetupType",
+            "type": "string"
+          },
+          "Pair": {
+            "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+            "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+            "title": "Pair",
+            "type": "string"
+          },
+          "Price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "description": "Prix strictement positif, serialise comme un decimal.\n\nLe type sous-jacent est `Decimal` et non `float` : sur le Forex une erreur\nd'arrondi au 5e chiffre change la distance au stop, donc la taille de\nposition (MASTER section 52).",
+            "title": "Price"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Resultat d'un detecteur de setup intraday (sections 9.7 a 9.10).\n\n`candidate` a `None` n'est pas une erreur : « aucune geometrie a cet\ninstant » est la reponse la plus frequente et la plus saine. Elle est\ntoujours accompagnee d'un `reason`, pour qu'un detecteur muet se distingue\nd'un detecteur qui a manque de donnees.\n\nUn candidat n'est ni une decision ni une proposition de trade : il ne porte\npas de taille, le R/R qu'il expose est informatif, et le Risk Engine\nrecalcule le sien avant tout verdict.",
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "candidate": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/IntradaySetupCandidate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "pair": {
+            "$ref": "#/$defs/Pair"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Reason"
+          },
+          "setup_type": {
+            "$ref": "#/$defs/IntradaySetupType"
+          },
+          "trading_date": {
+            "format": "date",
+            "title": "Trading Date",
+            "type": "string"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pair",
+          "setup_type",
+          "as_of",
+          "trading_date"
+        ],
+        "title": "IntradaySetupEvaluation",
+        "type": "object"
+      },
+      "qualified_name": "technical-analysis.evaluate_intraday_setup",
+      "server": "technical-analysis"
     },
     {
       "access": "READ",
@@ -11203,6 +15252,259 @@
         "type": "object"
       },
       "qualified_name": "technical-analysis.evaluate_setup_metrics",
+      "server": "technical-analysis"
+    },
+    {
+      "access": "READ",
+      "allowed_roles": [
+        "HERMES",
+        "POST_TRADE_AGENT",
+        "REVIEW_AGENT",
+        "TECHNICAL_AGENT",
+        "WATCHER"
+      ],
+      "description": "Range asiatique 01h00-08h00 Paris. Non finalise avant 08h00, il n'est pas une base de cassure.",
+      "input_schema": {
+        "$defs": {
+          "Pair": {
+            "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+            "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+            "title": "Pair",
+            "type": "string"
+          },
+          "Timeframe": {
+            "description": "Unites de temps. La strategie technique travaille sur W1/D1/H4/H1.",
+            "enum": [
+              "M1",
+              "M5",
+              "M15",
+              "M30",
+              "H1",
+              "H4",
+              "D1",
+              "W1"
+            ],
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Socle des outils intraday rattaches a une journee de trading.",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
+          },
+          "count": {
+            "default": 500,
+            "maximum": 2000,
+            "minimum": 50,
+            "title": "Count",
+            "type": "integer"
+          },
+          "pair": {
+            "$ref": "#/$defs/Pair"
+          },
+          "timeframe": {
+            "$ref": "#/$defs/Timeframe",
+            "default": "M15"
+          },
+          "trading_day_id": {
+            "format": "uuid",
+            "title": "Trading Day Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pair",
+          "trading_day_id"
+        ],
+        "title": "IntradayQuery",
+        "type": "object"
+      },
+      "name": "get_asia_range",
+      "output_schema": {
+        "$defs": {
+          "Pair": {
+            "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+            "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+            "title": "Pair",
+            "type": "string"
+          },
+          "Price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "description": "Prix strictement positif, serialise comme un decimal.\n\nLe type sous-jacent est `Decimal` et non `float` : sur le Forex une erreur\nd'arrondi au 5e chiffre change la distance au stop, donc la taille de\nposition (MASTER section 52).",
+            "title": "Price"
+          },
+          "TradingSession": {
+            "description": "Sessions de marche, base des statistiques segmentees (section 17.4).",
+            "enum": [
+              "ASIA",
+              "LONDON",
+              "OVERLAP",
+              "NEW_YORK",
+              "OFF_SESSION"
+            ],
+            "title": "TradingSession",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Range d'une session, range asiatique en tete (plan section 9.3).\n\nFinalise a 08h00 Paris : avant, il est encore en construction et ne doit\npas servir de base a un breakout.",
+        "properties": {
+          "correlation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Correlation Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "finalized_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Finalized At"
+          },
+          "high": {
+            "$ref": "#/$defs/Price"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "low": {
+            "$ref": "#/$defs/Price"
+          },
+          "pair": {
+            "$ref": "#/$defs/Pair"
+          },
+          "range_size": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Range Size"
+          },
+          "range_size_atr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Range Size Atr"
+          },
+          "schema_version": {
+            "default": "1.0.0",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "session": {
+            "$ref": "#/$defs/TradingSession"
+          },
+          "source": {
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "trading_date": {
+            "format": "date",
+            "title": "Trading Date",
+            "type": "string"
+          },
+          "trading_day_id": {
+            "format": "uuid",
+            "title": "Trading Day Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source",
+          "trading_day_id",
+          "trading_date",
+          "pair",
+          "session",
+          "starts_at",
+          "ends_at",
+          "high",
+          "low",
+          "range_size"
+        ],
+        "title": "SessionRange",
+        "type": "object"
+      },
+      "qualified_name": "technical-analysis.get_asia_range",
       "server": "technical-analysis"
     },
     {
@@ -13476,6 +17778,873 @@
         "TECHNICAL_AGENT",
         "WATCHER"
       ],
+      "description": "Carte des niveaux du jour : PDH/PDL, range asiatique, extremes de session, VWAP, zones H4 heritees de la nuit et poches de liquidite.",
+      "input_schema": {
+        "$defs": {
+          "Pair": {
+            "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+            "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+            "title": "Pair",
+            "type": "string"
+          },
+          "Timeframe": {
+            "description": "Unites de temps. La strategie technique travaille sur W1/D1/H4/H1.",
+            "enum": [
+              "M1",
+              "M5",
+              "M15",
+              "M30",
+              "H1",
+              "H4",
+              "D1",
+              "W1"
+            ],
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Socle des outils intraday rattaches a une journee de trading.",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
+          },
+          "count": {
+            "default": 500,
+            "maximum": 2000,
+            "minimum": 50,
+            "title": "Count",
+            "type": "integer"
+          },
+          "pair": {
+            "$ref": "#/$defs/Pair"
+          },
+          "timeframe": {
+            "$ref": "#/$defs/Timeframe",
+            "default": "M15"
+          },
+          "trading_day_id": {
+            "format": "uuid",
+            "title": "Trading Day Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pair",
+          "trading_day_id"
+        ],
+        "title": "IntradayQuery",
+        "type": "object"
+      },
+      "name": "get_intraday_map",
+      "output_schema": {
+        "$defs": {
+          "DataQualityStatus": {
+            "description": "Fraicheur et fiabilite d'une donnee (section 5.6).\n\nUne donnee critique absente ne devient jamais une valeur plausible : elle\nremonte a Hermes en `ANALYSIS_DEGRADED`.",
+            "enum": [
+              "FRESH",
+              "STALE",
+              "MISSING",
+              "INCONSISTENT"
+            ],
+            "title": "DataQualityStatus",
+            "type": "string"
+          },
+          "IntradayLevel": {
+            "additionalProperties": false,
+            "description": "Un niveau de la carte du jour (plan sections 9.1 a 9.5).\n\nL'identite metier d'un niveau est `(pair, valid_for, type)` : il n'y a\nqu'un PDH par paire et par journee. Aucun identifiant aleatoire n'est\ngenere, pour que deux constructions de la meme carte sur les memes bougies\nsoient identiques octet pour octet.",
+            "properties": {
+              "broken_at": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Broken At"
+              },
+              "computed_at": {
+                "format": "date-time",
+                "title": "Computed At",
+                "type": "string"
+              },
+              "pair": {
+                "$ref": "#/$defs/Pair"
+              },
+              "price": {
+                "$ref": "#/$defs/Price"
+              },
+              "schema_version": {
+                "default": "1.0.0",
+                "pattern": "^\\d+\\.\\d+\\.\\d+$",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "score": {
+                "anyOf": [
+                  {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Score"
+              },
+              "source_timeframe": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Timeframe"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "touched_at": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Touched At"
+              },
+              "type": {
+                "$ref": "#/$defs/IntradayLevelType"
+              },
+              "valid_for": {
+                "format": "date",
+                "title": "Valid For",
+                "type": "string"
+              },
+              "zone_id": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Zone Id"
+              }
+            },
+            "required": [
+              "pair",
+              "type",
+              "price",
+              "valid_for",
+              "computed_at"
+            ],
+            "title": "IntradayLevel",
+            "type": "object"
+          },
+          "IntradayLevelType": {
+            "description": "Types de niveaux de la carte intraday (section 4.8).",
+            "enum": [
+              "PDH",
+              "PDL",
+              "ASIA_HIGH",
+              "ASIA_LOW",
+              "SESSION_HIGH",
+              "SESSION_LOW",
+              "H4_OVERNIGHT_SUPPORT",
+              "H4_OVERNIGHT_RESISTANCE",
+              "SESSION_VWAP",
+              "POST_NEWS_HIGH",
+              "POST_NEWS_LOW",
+              "POST_NEWS_RETEST",
+              "LIQUIDITY_POOL"
+            ],
+            "title": "IntradayLevelType",
+            "type": "string"
+          },
+          "LiquidityPool": {
+            "additionalProperties": false,
+            "description": "Poche de liquidite : la ou dorment les stops (plan sections 9.8, 9.11).\n\nUn pool n'est pas une zone : c'est un prix derriere lequel un stop doit se\nplacer pour ne pas etre chasse. `side` dit de quel cote du prix il se\ntrouve, jamais dans quel sens trader.",
+            "properties": {
+              "level_type": {
+                "$ref": "#/$defs/IntradayLevelType"
+              },
+              "pair": {
+                "$ref": "#/$defs/Pair"
+              },
+              "price": {
+                "$ref": "#/$defs/Price"
+              },
+              "schema_version": {
+                "default": "1.0.0",
+                "pattern": "^\\d+\\.\\d+\\.\\d+$",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "side": {
+                "enum": [
+                  "ABOVE",
+                  "BELOW"
+                ],
+                "title": "Side",
+                "type": "string"
+              }
+            },
+            "required": [
+              "pair",
+              "price",
+              "side",
+              "level_type"
+            ],
+            "title": "LiquidityPool",
+            "type": "object"
+          },
+          "OvernightZoneOutcome": {
+            "additionalProperties": false,
+            "description": "Sort d'une zone H4 pendant la nuit (plan section 9.5).\n\n`BROKEN` se juge **sur la cloture** uniquement : une meche qui traverse la\nzone et revient est une reaction, pas une cassure (TECH-011).",
+            "properties": {
+              "price": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Price"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "schema_version": {
+                "default": "1.0.0",
+                "pattern": "^\\d+\\.\\d+\\.\\d+$",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "status": {
+                "$ref": "#/$defs/OvernightZoneStatus",
+                "default": "ACTIVE"
+              },
+              "touched_at": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Touched At"
+              },
+              "zone_id": {
+                "format": "uuid",
+                "title": "Zone Id",
+                "type": "string"
+              }
+            },
+            "required": [
+              "zone_id"
+            ],
+            "title": "OvernightZoneOutcome",
+            "type": "object"
+          },
+          "OvernightZoneStatus": {
+            "description": "Sort d'une zone H4 pendant la nuit (section 9.5).",
+            "enum": [
+              "ACTIVE",
+              "TOUCHED",
+              "BROKEN",
+              "REJECTED"
+            ],
+            "title": "OvernightZoneStatus",
+            "type": "string"
+          },
+          "Pair": {
+            "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+            "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+            "title": "Pair",
+            "type": "string"
+          },
+          "Price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "description": "Prix strictement positif, serialise comme un decimal.\n\nLe type sous-jacent est `Decimal` et non `float` : sur le Forex une erreur\nd'arrondi au 5e chiffre change la distance au stop, donc la taille de\nposition (MASTER section 52).",
+            "title": "Price"
+          },
+          "SessionRange": {
+            "additionalProperties": false,
+            "description": "Range d'une session, range asiatique en tete (plan section 9.3).\n\nFinalise a 08h00 Paris : avant, il est encore en construction et ne doit\npas servir de base a un breakout.",
+            "properties": {
+              "correlation_id": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Correlation Id"
+              },
+              "created_at": {
+                "format": "date-time",
+                "title": "Created At",
+                "type": "string"
+              },
+              "ends_at": {
+                "format": "date-time",
+                "title": "Ends At",
+                "type": "string"
+              },
+              "finalized_at": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Finalized At"
+              },
+              "high": {
+                "$ref": "#/$defs/Price"
+              },
+              "id": {
+                "format": "uuid",
+                "title": "Id",
+                "type": "string"
+              },
+              "low": {
+                "$ref": "#/$defs/Price"
+              },
+              "pair": {
+                "$ref": "#/$defs/Pair"
+              },
+              "range_size": {
+                "anyOf": [
+                  {
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  {
+                    "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                    "type": "string"
+                  }
+                ],
+                "title": "Range Size"
+              },
+              "range_size_atr": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Range Size Atr"
+              },
+              "schema_version": {
+                "default": "1.0.0",
+                "pattern": "^\\d+\\.\\d+\\.\\d+$",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "session": {
+                "$ref": "#/$defs/TradingSession"
+              },
+              "source": {
+                "minLength": 1,
+                "title": "Source",
+                "type": "string"
+              },
+              "starts_at": {
+                "format": "date-time",
+                "title": "Starts At",
+                "type": "string"
+              },
+              "trading_date": {
+                "format": "date",
+                "title": "Trading Date",
+                "type": "string"
+              },
+              "trading_day_id": {
+                "format": "uuid",
+                "title": "Trading Day Id",
+                "type": "string"
+              },
+              "updated_at": {
+                "format": "date-time",
+                "title": "Updated At",
+                "type": "string"
+              },
+              "version": {
+                "default": 1,
+                "minimum": 1,
+                "title": "Version",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "source",
+              "trading_day_id",
+              "trading_date",
+              "pair",
+              "session",
+              "starts_at",
+              "ends_at",
+              "high",
+              "low",
+              "range_size"
+            ],
+            "title": "SessionRange",
+            "type": "object"
+          },
+          "SessionVwap": {
+            "additionalProperties": false,
+            "description": "VWAP de session et sa qualite de donnee (plan section 9.6).\n\nLe spot Forex n'a pas de volume centralise : la seule mesure disponible\nest le volume broker de `Candle.volume`, parfois absent, parfois constant\n(donc synthetique). Le modele refuse de porter une valeur des que le\nstatut n'est pas `FRESH` — c'est le `VWAP_UNAVAILABLE` du document, rendu\nnon contournable.\n\nRappel du document : « VWAP ne declenche jamais seul. »",
+            "properties": {
+              "computed_at": {
+                "format": "date-time",
+                "title": "Computed At",
+                "type": "string"
+              },
+              "pair": {
+                "$ref": "#/$defs/Pair"
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Reason"
+              },
+              "samples": {
+                "default": 0,
+                "minimum": 0,
+                "title": "Samples",
+                "type": "integer"
+              },
+              "schema_version": {
+                "default": "1.0.0",
+                "pattern": "^\\d+\\.\\d+\\.\\d+$",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "status": {
+                "$ref": "#/$defs/DataQualityStatus",
+                "default": "MISSING"
+              },
+              "trading_date": {
+                "format": "date",
+                "title": "Trading Date",
+                "type": "string"
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Price"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              }
+            },
+            "required": [
+              "pair",
+              "trading_date",
+              "computed_at"
+            ],
+            "title": "SessionVwap",
+            "type": "object"
+          },
+          "Timeframe": {
+            "description": "Unites de temps. La strategie technique travaille sur W1/D1/H4/H1.",
+            "enum": [
+              "M1",
+              "M5",
+              "M15",
+              "M30",
+              "H1",
+              "H4",
+              "D1",
+              "W1"
+            ],
+            "title": "Timeframe",
+            "type": "string"
+          },
+          "TradingSession": {
+            "description": "Sessions de marche, base des statistiques segmentees (section 17.4).",
+            "enum": [
+              "ASIA",
+              "LONDON",
+              "OVERLAP",
+              "NEW_YORK",
+              "OFF_SESSION"
+            ],
+            "title": "TradingSession",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Carte des niveaux du jour (plan section 9.1).\n\nLes niveaux sont deterministes : memes bougies + meme configuration =\nmemes prix, memes types, meme ordre. Seul `asia_range`, entite persistee,\nporte un identifiant propre.\n\nLes sources absentes ne disparaissent pas de la carte : elles remontent\ndans `warnings`, nommees. Une carte incomplete doit se voir.",
+        "properties": {
+          "asia_range": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SessionRange"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "config_fingerprint": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Config Fingerprint",
+            "type": "string"
+          },
+          "engine_version": {
+            "pattern": "^\\d+\\.\\d+\\.\\d+$",
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "levels": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/IntradayLevel"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "liquidity_pools": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/LiquidityPool"
+            },
+            "title": "Liquidity Pools",
+            "type": "array"
+          },
+          "overnight_outcomes": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/OvernightZoneOutcome"
+            },
+            "title": "Overnight Outcomes",
+            "type": "array"
+          },
+          "pair": {
+            "$ref": "#/$defs/Pair"
+          },
+          "schema_version": {
+            "default": "1.0.0",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "session_vwap": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SessionVwap"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "trading_date": {
+            "format": "date",
+            "title": "Trading Date",
+            "type": "string"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pair",
+          "trading_date",
+          "generated_at",
+          "engine_version",
+          "config_fingerprint"
+        ],
+        "title": "IntradayMap",
+        "type": "object"
+      },
+      "qualified_name": "technical-analysis.get_intraday_map",
+      "server": "technical-analysis"
+    },
+    {
+      "access": "READ",
+      "allowed_roles": [
+        "HERMES",
+        "POST_TRADE_AGENT",
+        "REVIEW_AGENT",
+        "TECHNICAL_AGENT",
+        "WATCHER"
+      ],
+      "description": "Niveaux laisses par une publication : extremes post-news, origine de l'impulsion et premier retest exploitable.",
+      "input_schema": {
+        "$defs": {
+          "Pair": {
+            "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+            "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+            "title": "Pair",
+            "type": "string"
+          },
+          "Timeframe": {
+            "description": "Unites de temps. La strategie technique travaille sur W1/D1/H4/H1.",
+            "enum": [
+              "M1",
+              "M5",
+              "M15",
+              "M30",
+              "H1",
+              "H4",
+              "D1",
+              "W1"
+            ],
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Arguments des niveaux laisses par une publication (section 10.6).",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
+          },
+          "count": {
+            "default": 500,
+            "maximum": 2000,
+            "minimum": 50,
+            "title": "Count",
+            "type": "integer"
+          },
+          "event_at": {
+            "format": "date-time",
+            "title": "Event At",
+            "type": "string"
+          },
+          "event_id": {
+            "minLength": 1,
+            "title": "Event Id",
+            "type": "string"
+          },
+          "pair": {
+            "$ref": "#/$defs/Pair"
+          },
+          "timeframe": {
+            "$ref": "#/$defs/Timeframe",
+            "default": "M15"
+          }
+        },
+        "required": [
+          "pair",
+          "event_id",
+          "event_at"
+        ],
+        "title": "PostNewsLevelsQuery",
+        "type": "object"
+      },
+      "name": "get_post_news_levels",
+      "output_schema": {
+        "$defs": {
+          "Pair": {
+            "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+            "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+            "title": "Pair",
+            "type": "string"
+          },
+          "Price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "description": "Prix strictement positif, serialise comme un decimal.\n\nLe type sous-jacent est `Decimal` et non `float` : sur le Forex une erreur\nd'arrondi au 5e chiffre change la distance au stop, donc la taille de\nposition (MASTER section 52).",
+            "title": "Price"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Niveaux laisses par la publication (section 10.6).\n\n`impulse_origin` est le dernier prix connu **avant** la publication : c'est\nlui qui donne son sens a l'impulsion, et c'est autour de son retracement\nque se situe le retest exploitable. Les extremes sont mesures sur la\nfenetre d'observation, jamais extrapoles : sans bougies posterieures a\nl'evenement, le moteur ne rend aucun niveau.",
+        "properties": {
+          "computed_at": {
+            "format": "date-time",
+            "title": "Computed At",
+            "type": "string"
+          },
+          "correlation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Correlation Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "event_id": {
+            "minLength": 1,
+            "title": "Event Id",
+            "type": "string"
+          },
+          "first_retest_level": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Price"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "impulse_origin": {
+            "$ref": "#/$defs/Price"
+          },
+          "pair": {
+            "$ref": "#/$defs/Pair"
+          },
+          "post_news_high": {
+            "$ref": "#/$defs/Price"
+          },
+          "post_news_low": {
+            "$ref": "#/$defs/Price"
+          },
+          "schema_version": {
+            "default": "1.0.0",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "source": {
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source",
+          "event_id",
+          "pair",
+          "post_news_high",
+          "post_news_low",
+          "impulse_origin",
+          "computed_at"
+        ],
+        "title": "PostNewsLevels",
+        "type": "object"
+      },
+      "qualified_name": "technical-analysis.get_post_news_levels",
+      "server": "technical-analysis"
+    },
+    {
+      "access": "READ",
+      "allowed_roles": [
+        "HERMES",
+        "POST_TRADE_AGENT",
+        "REVIEW_AGENT",
+        "TECHNICAL_AGENT",
+        "WATCHER"
+      ],
       "description": "RSI et direction du momentum.",
       "input_schema": {
         "$defs": {
@@ -13667,6 +18836,178 @@
         "type": "object"
       },
       "qualified_name": "technical-analysis.get_rsi",
+      "server": "technical-analysis"
+    },
+    {
+      "access": "READ",
+      "allowed_roles": [
+        "HERMES",
+        "POST_TRADE_AGENT",
+        "REVIEW_AGENT",
+        "TECHNICAL_AGENT",
+        "WATCHER"
+      ],
+      "description": "VWAP de la session en cours, ou son indisponibilite motivee. Le VWAP ne declenche jamais seul.",
+      "input_schema": {
+        "$defs": {
+          "Pair": {
+            "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+            "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+            "title": "Pair",
+            "type": "string"
+          },
+          "Timeframe": {
+            "description": "Unites de temps. La strategie technique travaille sur W1/D1/H4/H1.",
+            "enum": [
+              "M1",
+              "M5",
+              "M15",
+              "M30",
+              "H1",
+              "H4",
+              "D1",
+              "W1"
+            ],
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Arguments du VWAP de session.\n\nAucun `trading_day_id` : `SessionVwap` decrit une mesure, pas une entite\npersistee. Exiger l'identifiant de la journee pour lire un niveau\nreviendrait a rendre l'outil indisponible avant l'ouverture de la journee.",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
+          },
+          "count": {
+            "default": 500,
+            "maximum": 2000,
+            "minimum": 50,
+            "title": "Count",
+            "type": "integer"
+          },
+          "pair": {
+            "$ref": "#/$defs/Pair"
+          },
+          "timeframe": {
+            "$ref": "#/$defs/Timeframe",
+            "default": "M15"
+          }
+        },
+        "required": [
+          "pair"
+        ],
+        "title": "SessionVwapQuery",
+        "type": "object"
+      },
+      "name": "get_session_vwap",
+      "output_schema": {
+        "$defs": {
+          "DataQualityStatus": {
+            "description": "Fraicheur et fiabilite d'une donnee (section 5.6).\n\nUne donnee critique absente ne devient jamais une valeur plausible : elle\nremonte a Hermes en `ANALYSIS_DEGRADED`.",
+            "enum": [
+              "FRESH",
+              "STALE",
+              "MISSING",
+              "INCONSISTENT"
+            ],
+            "title": "DataQualityStatus",
+            "type": "string"
+          },
+          "Pair": {
+            "description": "Paire Forex, serialisee comme une chaine `EUR_USD`.\n\nAccepte en entree `EUR_USD`, `EUR/USD`, `EUR-USD` et la casse minuscule ;\nla forme canonique stockee est toujours `BASE_QUOTE` en majuscules.",
+            "pattern": "^[A-Z]{3}_[A-Z]{3}$",
+            "title": "Pair",
+            "type": "string"
+          },
+          "Price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "description": "Prix strictement positif, serialise comme un decimal.\n\nLe type sous-jacent est `Decimal` et non `float` : sur le Forex une erreur\nd'arrondi au 5e chiffre change la distance au stop, donc la taille de\nposition (MASTER section 52).",
+            "title": "Price"
+          }
+        },
+        "additionalProperties": false,
+        "description": "VWAP de session et sa qualite de donnee (plan section 9.6).\n\nLe spot Forex n'a pas de volume centralise : la seule mesure disponible\nest le volume broker de `Candle.volume`, parfois absent, parfois constant\n(donc synthetique). Le modele refuse de porter une valeur des que le\nstatut n'est pas `FRESH` — c'est le `VWAP_UNAVAILABLE` du document, rendu\nnon contournable.\n\nRappel du document : « VWAP ne declenche jamais seul. »",
+        "properties": {
+          "computed_at": {
+            "format": "date-time",
+            "title": "Computed At",
+            "type": "string"
+          },
+          "pair": {
+            "$ref": "#/$defs/Pair"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Reason"
+          },
+          "samples": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Samples",
+            "type": "integer"
+          },
+          "schema_version": {
+            "default": "1.0.0",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/$defs/DataQualityStatus",
+            "default": "MISSING"
+          },
+          "trading_date": {
+            "format": "date",
+            "title": "Trading Date",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Price"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "pair",
+          "trading_date",
+          "computed_at"
+        ],
+        "title": "SessionVwap",
+        "type": "object"
+      },
+      "qualified_name": "technical-analysis.get_session_vwap",
       "server": "technical-analysis"
     },
     {
@@ -14875,19 +20216,129 @@
             "title": "Config Fingerprint",
             "type": "string"
           },
+          "daily_context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Daily Context"
+          },
           "engine_version": {
             "pattern": "^\\d+\\.\\d+\\.\\d+$",
             "title": "Engine Version",
             "type": "string"
           },
+          "h1_setup_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "H1 Setup State"
+          },
+          "h4_dow_structure": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "H4 Dow Structure"
+          },
+          "intraday_levels": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Intraday Levels",
+            "type": "array"
+          },
+          "m15_execution_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "M15 Execution State"
+          },
           "pair": {
             "$ref": "#/$defs/Pair"
+          },
+          "range_regime": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Range Regime"
           },
           "schema_version": {
             "default": "1.0.0",
             "pattern": "^\\d+\\.\\d+\\.\\d+$",
             "title": "Schema Version",
             "type": "string"
+          },
+          "seconds_to_entry_lock": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Seconds To Entry Lock"
+          },
+          "seconds_to_flat": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Seconds To Flat"
+          },
+          "session_vwap": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Session Vwap"
           },
           "timeframes": {
             "additionalProperties": {

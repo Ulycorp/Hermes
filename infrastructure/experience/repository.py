@@ -7,13 +7,23 @@ MASTER section 47 : « ne jamais remplacer les statistiques structurees par
 une simple similarite semantique ».
 """
 
+from enum import StrEnum
 from typing import Any, Protocol
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from domain.enums import Direction, DowRegime, TradeOutcome, VolatilityState
+from domain.enums import (
+    Direction,
+    DowRegime,
+    DriverType,
+    PostNewsState,
+    TimeStopVerdict,
+    TradeOutcome,
+    TradingPhase,
+    VolatilityState,
+)
 from domain.models import Pair, SimilarTradesQuery, TradeFeatures
 from engines.experience.statistics import matches
 from infrastructure.db.models import TradeFeaturesRow
@@ -29,6 +39,11 @@ class FeatureRepository(Protocol):
     async def count(self) -> int: ...
 
 
+def _value(member: StrEnum | None) -> str | None:
+    """Valeur d'un enum, ou `None`. Les colonnes stockent des chaines."""
+    return member.value if member is not None else None
+
+
 def _values(features: TradeFeatures) -> dict[str, Any]:
     return {
         "id": features.id,
@@ -37,6 +52,19 @@ def _values(features: TradeFeatures) -> dict[str, Any]:
         "pair": str(features.pair),
         "direction": features.direction.value,
         "closed_at": features.closed_at,
+        "trading_day_id": features.trading_day_id,
+        "trading_phase": _value(features.trading_phase),
+        "day_of_week": features.day_of_week,
+        "driver_of_day": _value(features.driver_of_day),
+        "watchlist_rank": features.watchlist_rank,
+        "entry_window": features.entry_window,
+        "time_to_flat": features.time_to_flat,
+        "blackout_distance": features.blackout_distance,
+        "vwap_context": features.vwap_context,
+        "pdh_pdl_context": features.pdh_pdl_context,
+        "asia_range_context": features.asia_range_context,
+        "post_news_context": _value(features.post_news_context),
+        "time_stop_result": _value(features.time_stop_result),
         "fundamental_regime": features.fundamental_regime,
         "fundamental_score": features.fundamental_score,
         "technical_regime": (
@@ -58,6 +86,11 @@ def _values(features: TradeFeatures) -> dict[str, Any]:
     }
 
 
+def _enum[T: StrEnum](kind: type[T], raw: str | None) -> T | None:
+    """Reconstruit un enum depuis la colonne, `None` si vide."""
+    return kind(raw) if raw else None
+
+
 def _to_domain(row: TradeFeaturesRow) -> TradeFeatures:
     return TradeFeatures(
         id=row.id,
@@ -69,6 +102,19 @@ def _to_domain(row: TradeFeaturesRow) -> TradeFeatures:
         pair=Pair(row.pair),
         direction=Direction(row.direction),
         closed_at=row.closed_at,
+        trading_day_id=row.trading_day_id,
+        trading_phase=_enum(TradingPhase, row.trading_phase),
+        day_of_week=row.day_of_week,
+        driver_of_day=_enum(DriverType, row.driver_of_day),
+        watchlist_rank=row.watchlist_rank,
+        entry_window=row.entry_window,
+        time_to_flat=row.time_to_flat,
+        blackout_distance=row.blackout_distance,
+        vwap_context=row.vwap_context,
+        pdh_pdl_context=row.pdh_pdl_context,
+        asia_range_context=row.asia_range_context,
+        post_news_context=_enum(PostNewsState, row.post_news_context),
+        time_stop_result=_enum(TimeStopVerdict, row.time_stop_result),
         fundamental_regime=row.fundamental_regime,
         fundamental_score=row.fundamental_score,
         technical_regime=DowRegime(row.technical_regime) if row.technical_regime else None,

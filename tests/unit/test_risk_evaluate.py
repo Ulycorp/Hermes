@@ -29,6 +29,7 @@ from engines.risk import (
     register_position_closed,
     start_business_day,
 )
+from engines.risk.versions import RISK_ENGINE_VERSION
 
 D = Decimal
 CONFIG = RiskEngineConfig()
@@ -470,7 +471,7 @@ class TestAudit:
         assert evaluation.proposal.pair == Pair("EUR_USD")
         assert evaluation.lock_state_before is RiskLockState.ACTIVE
         assert len(evaluation.config_fingerprint) == 64
-        assert evaluation.engine_version == "1.0.0"
+        assert evaluation.engine_version == RISK_ENGINE_VERSION
         assert set(evaluation.checks) >= {
             "state_consistent",
             "daily_lock",

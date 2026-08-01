@@ -6,7 +6,10 @@ C'est ce qui permet de l'exporter (`schemas/mcp-tools.json`) et de le
 verifier en CI — une permission qui change devient un diff en revue.
 
 Le module ne fait qu'assembler : les permissions vivent dans le `ToolSpec` de
-chaque serveur, au plus pres de l'outil qu'elles protegent.
+chaque serveur, au plus pres de l'outil qu'elles protegent. C'est pourquoi
+l'ajout des outils du day trading (plan section 15.7) n'a rien change ici —
+un outil declare sur son serveur entre dans le catalogue par construction, et
+un outil qu'on oublierait d'y declarer n'existerait tout simplement pas.
 """
 
 from typing import Any, Final

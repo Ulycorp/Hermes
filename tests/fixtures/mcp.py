@@ -26,6 +26,7 @@ from mcp.market_data import build_market_data_server
 from mcp.portfolio import build_portfolio_server
 from mcp.risk import build_risk_server
 from mcp.technical_analysis import build_technical_analysis_server
+from tests.fixtures.session_context import ConformingSessionSource
 
 D = Decimal
 
@@ -132,6 +133,7 @@ async def build_harness(
         config=RiskEngineConfig(),
         reference_equity=Money.of(D(100000), "EUR"),
         signing_key=SIGNING_KEY,
+        session_source=ConformingSessionSource(),
     )
     broker = MockBroker(
         balance=Money.of(D(100000), "EUR"), config=MockBrokerConfig(slippage=D("0.0001"))

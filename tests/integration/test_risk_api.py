@@ -6,6 +6,7 @@ exactement six endpoints, aucun override, aucune mutation de compteurs.
 """
 
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -21,6 +22,7 @@ from infrastructure.risk import (
     InMemoryRiskStateRepository,
     RiskService,
 )
+from tests.fixtures.session_context import ConformingSessionSource
 
 D = Decimal
 
@@ -50,14 +52,46 @@ def api_settings() -> Settings:
     )
 
 
+#: Instant d'evaluation de tous les appels d'API : lundi 3 aout 2026, 11h00
+#: heure de Paris. Phase `LONDON_PRIME`, fenetre EUR/USD ouverte.
+#:
+#: Le point est important : depuis l'enrichissement day trading, le Risk
+#: Engine recalcule lui-meme la phase et la fenetre a l'instant de
+#: l'evaluation. `POST /risk/evaluate` n'accepte deliberement **aucun**
+#: horodatage — laisser l'appelant choisir son instant reviendrait a le
+#: laisser choisir sa fenetre. Le controle du temps appartient donc au test,
+#: et se fait ici, a la construction du service.
+EVALUATED_AT = datetime(2026, 8, 3, 9, 0, tzinfo=UTC)
+
+
+class FixedInstantRiskService(RiskService):
+    """Service dont l'evaluation est ancree a un instant connu.
+
+    Sans cela, la suite dependrait de l'heure a laquelle elle tourne : verte
+    a 11h00, rouge a 06h00 parce que la fenetre EUR/USD n'est pas ouverte.
+    """
+
+    async def evaluate(  # type: ignore[override]
+        self, proposal, *, portfolio=None, instrument=None, analysis=None, now=None
+    ):
+        return await super().evaluate(
+            proposal,
+            portfolio=portfolio,
+            instrument=instrument,
+            analysis=analysis,
+            now=now or EVALUATED_AT,
+        )
+
+
 @pytest.fixture
 async def client(api_settings: Settings) -> AsyncIterator[AsyncClient]:
     app = create_app(api_settings)
-    service = RiskService(
+    service = FixedInstantRiskService(
         InMemoryRiskStateRepository(),
         InMemoryRiskEvaluationRepository(),
         config=RiskEngineConfig(),
         reference_equity=Money.of(D(100000), "EUR"),
+        session_source=ConformingSessionSource(),
     )
 
     async def override():  # type: ignore[no-untyped-def]

@@ -33,6 +33,7 @@ from domain.enums import (
     WatchConditionType,
 )
 from domain.models import EventEnvelope, Money
+from engines.calendar import TradingCalendarService
 from gateways.execution import ExecutionGateway
 from infrastructure.events import InMemoryEventRepository
 from infrastructure.hermes import InMemorySetupRepository, InMemoryWatchConditionRepository
@@ -58,6 +59,7 @@ def _boot(harness: ExecutionHarness, **parts: object) -> BootSequence:
         "watch_conditions": InMemoryWatchConditionRepository(),
         "setups": InMemorySetupRepository(),
         "events": InMemoryEventRepository(),
+        "calendar": TradingCalendarService(),
     }
     wired.update(parts)
     return BootSequence(
@@ -189,6 +191,7 @@ class TestKillDatabase:
             watch_conditions=InMemoryWatchConditionRepository(),
             setups=InMemorySetupRepository(),
             events=InMemoryEventRepository(),
+            calendar=TradingCalendarService(),
         )
         assert (await sequence.run(now=NOW)).halted is True
 

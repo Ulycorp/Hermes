@@ -11,7 +11,8 @@ privilege ») et de MASTER section 22 (« seul l'Execution Gateway ecrit chez
 le broker »).
 """
 
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Protocol
 
 from domain.enums import BrokerEnvironment, Timeframe
@@ -20,6 +21,7 @@ from domain.models import (
     BrokerOrder,
     BrokerPosition,
     Candle,
+    DailyRoutineState,
     InstrumentMetadata,
     Order,
     Pair,
@@ -28,6 +30,7 @@ from domain.models import (
     RiskEvaluation,
     RiskState,
     TradeProposal,
+    TradingDay,
 )
 from engines.risk import RiskEngineConfig
 
@@ -72,6 +75,42 @@ class BrokerReadPort(Protocol):
     async def get_positions(self) -> list[BrokerPosition]: ...
 
     async def get_orders(self) -> list[BrokerOrder]: ...
+
+
+class RoutineReadPort(Protocol):
+    """Lecture de la journee logique et de son avancement (plan section 12.2).
+
+    Deliberement depourvu de toute methode d'ouverture, de fermeture ou de
+    transition : la journee est ouverte par le reset de 23h00 et avancee par le
+    Scheduler. Un outil d'analyse la lit, il ne la fait pas avancer.
+
+    Les deux methodes rendent `None` quand la ligne n'existe pas encore. C'est
+    une information — « la journee n'a pas ete ouverte » — que l'appelant
+    traduit en refus explicite, jamais en journee par defaut.
+    """
+
+    async def get_trading_day(self, trading_date: date) -> TradingDay | None: ...
+
+    async def get_routine_state(self, trading_date: date) -> DailyRoutineState | None: ...
+
+
+class PerformanceReadPort(Protocol):
+    """Historique des resultats en R net, pour le regulateur statistique.
+
+    Le port existe pour distinguer deux situations que le regulateur ne doit
+    jamais confondre : « aucun trade clos a ce jour » (liste vide, echantillon
+    insuffisant, aucune conclusion) et « historique illisible » (port absent,
+    donc `SOURCE_UNAVAILABLE`). Passer une liste vide dans le second cas
+    reviendrait a affirmer une absence de trades que personne n'a verifiee.
+    """
+
+    async def recent_net_r(self, *, limit: int, as_of: datetime) -> list[Decimal]:
+        """R nets des derniers trades clos, du plus ancien au plus recent.
+
+        L'ordre chronologique est contractuel : le drawdown en depend, et une
+        serie inversee ferait apparaitre un creux qui n'a jamais eu lieu.
+        """
+        ...
 
 
 class RiskReadPort(Protocol):

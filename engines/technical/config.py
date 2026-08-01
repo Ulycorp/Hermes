@@ -9,17 +9,137 @@ technique section 32) — backlog Q-004 / P2-002.
 La configuration est figee (frozen) et possede une empreinte SHA256 : deux
 snapshots portant la meme empreinte ont ete calcules avec exactement les
 memes parametres.
+
+La couche intraday (plan d'enrichissement etape 8) ajoute ici la hierarchie
+des timeframes, le pouvoir exact de M15, la composition du Quality Score, le
+gate de regime de range et le filtre de distance au stop en ATR(H1).
 """
 
 import hashlib
+from collections.abc import Mapping
 from decimal import Decimal
-from typing import Self
+from typing import Final, Literal, Self, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from domain.enums import STRUCTURAL_TIMEFRAMES, Timeframe
+from domain.models.technical import QualityComponentName
 
 _FROZEN = ConfigDict(extra="forbid", frozen=True)
+
+# --------------------------------------------------------------------------
+# Hierarchie des timeframes (plan sections 8.2 et 8.3)
+# --------------------------------------------------------------------------
+
+#: Timeframes de la couche intraday, du contexte vers l'execution :
+#: Daily = contexte et obstacles majeurs, H4 = structure du swing en cours,
+#: H1 = setup principal, M15 = execution et confirmation. Weekly reste dans
+#: `STRUCTURAL_TIMEFRAMES` : il ne sert pas a executer mais a bloquer un TP.
+INTRADAY_TIMEFRAMES: Final[tuple[Timeframe, ...]] = (
+    Timeframe.D1,
+    Timeframe.H4,
+    Timeframe.H1,
+    Timeframe.M15,
+)
+
+#: Ce qu'on peut demander a M15 (plan section 8.3). Le vocabulaire est
+#: exhaustif : une intention absente de cette liste n'est pas « probablement
+#: permise », elle est refusee bruyamment par `m15_is_allowed_to`.
+M15Capability = Literal[
+    "CONFIRM_RECLAIM",
+    "CONFIRM_RETEST",
+    "IMPROVE_ENTRY_PRICE",
+    "REDUCE_STOP_DISTANCE",
+    "DETECT_PULLBACK_END",
+    "OVERRIDE_H1_H4",
+    "TRADE_AGAINST_DRIVER",
+    "JUSTIFY_ARTIFICIAL_STOP",
+    "BYPASS_HIGHER_TIMEFRAME_ZONE",
+]
+
+#: « M15 peut » : ameliorer l'execution d'une these deja etablie plus haut.
+M15_ALLOWED_CAPABILITIES: Final[frozenset[str]] = frozenset(
+    {
+        "CONFIRM_RECLAIM",
+        "CONFIRM_RETEST",
+        "IMPROVE_ENTRY_PRICE",
+        "REDUCE_STOP_DISTANCE",
+        "DETECT_PULLBACK_END",
+    }
+)
+
+#: « M15 ne peut pas » : toucher a la these elle-meme. C'est la traduction
+#: executable de TECH-002 — un timeframe inferieur ameliore l'execution, il ne
+#: modifie jamais le scenario.
+M15_FORBIDDEN_CAPABILITIES: Final[frozenset[str]] = frozenset(
+    {
+        "OVERRIDE_H1_H4",
+        "TRADE_AGAINST_DRIVER",
+        "JUSTIFY_ARTIFICIAL_STOP",
+        "BYPASS_HIGHER_TIMEFRAME_ZONE",
+    }
+)
+
+M15_CAPABILITIES: Final[frozenset[str]] = frozenset(get_args(M15Capability))
+
+if M15_ALLOWED_CAPABILITIES & M15_FORBIDDEN_CAPABILITIES:
+    _overlap = sorted(M15_ALLOWED_CAPABILITIES & M15_FORBIDDEN_CAPABILITIES)
+    _msg = f"pouvoir M15 a la fois permis et interdit : {_overlap}"
+    raise ValueError(_msg)
+
+if M15_ALLOWED_CAPABILITIES | M15_FORBIDDEN_CAPABILITIES != M15_CAPABILITIES:
+    _missing = sorted(M15_CAPABILITIES ^ (M15_ALLOWED_CAPABILITIES | M15_FORBIDDEN_CAPABILITIES))
+    _msg = f"pouvoir M15 non arbitre : {_missing}"
+    raise ValueError(_msg)
+
+# --------------------------------------------------------------------------
+# Composition du Quality Score (plan section 8.9)
+# --------------------------------------------------------------------------
+
+#: Table unique de composition du score : quelle information alimente quelle
+#: composante. C'est elle qui rend executable l'exigence « chaque information
+#: ne doit etre comptee qu'une seule fois » — une information y figure une
+#: fois et une seule, et l'assertion ci-dessous echoue a l'import sinon.
+QUALITY_COMPONENT_ITEMS: Final[Mapping[QualityComponentName, tuple[str, ...]]] = {
+    "TREND": ("dow", "h4_h1_structure", "ema"),
+    "LOCATION": ("zone", "pdh_pdl", "asia_range", "vwap", "post_news_level"),
+    "TIMING": ("candlestick", "confirmation", "retest", "session"),
+    "CONTEXT": ("fundamental", "driver", "volatility", "spread", "blackout", "time_remaining"),
+}
+
+_QUALITY_ITEM_SEQUENCE: Final[tuple[str, ...]] = tuple(
+    item for items in QUALITY_COMPONENT_ITEMS.values() for item in items
+)
+
+#: Toutes les informations du score, sans doublon possible.
+QUALITY_ITEMS: Final[frozenset[str]] = frozenset(_QUALITY_ITEM_SEQUENCE)
+
+if len(_QUALITY_ITEM_SEQUENCE) != len(QUALITY_ITEMS):
+    _duplicates = sorted(i for i in QUALITY_ITEMS if _QUALITY_ITEM_SEQUENCE.count(i) > 1)
+    _msg = f"information comptee deux fois dans le Quality Score : {_duplicates}"
+    raise ValueError(_msg)
+
+if set(QUALITY_COMPONENT_ITEMS) != set(get_args(QualityComponentName)):
+    _msg = "table de composition du Quality Score non exhaustive sur ses composantes"
+    raise ValueError(_msg)
+
+#: Poids des quatre composantes (plan section 8.9), somme = 100. Ce ne sont
+#: pas des parametres de calibration : la decorrelation *est* la strategie.
+QUALITY_TREND_POINTS: Final = Decimal(25)
+QUALITY_LOCATION_POINTS: Final = Decimal(25)
+QUALITY_TIMING_POINTS: Final = Decimal(20)
+QUALITY_CONTEXT_POINTS: Final = Decimal(30)
+QUALITY_TOTAL_POINTS: Final = Decimal(100)
+
+# --------------------------------------------------------------------------
+# Distance au stop (plan section 8.5)
+# --------------------------------------------------------------------------
+
+#: Le document donne une fourchette — « distance du stop > 2,5 a 3 ATR H1 » —
+#: et non une valeur. Le seuil est donc configurable, mais borne a cette
+#: fourchette : le calibrer reste possible, s'en echapper ne l'est pas.
+STOP_ATR_H1_BAND_MIN: Final = Decimal("2.5")
+STOP_ATR_H1_BAND_MAX: Final = Decimal("3.0")
 
 
 class SwingConfig(BaseModel):
@@ -103,6 +223,109 @@ class BollingerWidthConfig(BaseModel):
         return self
 
 
+class QualityConfig(BaseModel):
+    """Quality Score decorrele (plan section 8.9).
+
+    Les quatre plafonds sont geles comme ceux de `sheet.md` §58 le sont dans
+    le Risk Engine : les redistribuer reviendrait a recorreler le score, donc
+    a changer de strategie — cela demande une nouvelle version, pas une
+    variable d'environnement.
+
+    Le document ne pondere pas les informations *a l'interieur* d'une
+    composante. Choix documente : poids egaux par defaut, avec possibilite de
+    calibrer une information precise via `item_weights` (backlog). Une cle
+    inconnue est refusee : une faute de frappe doit casser, pas s'ignorer.
+    """
+
+    model_config = _FROZEN
+
+    trend_points: Decimal = Field(default=QUALITY_TREND_POINTS, frozen=True)
+    location_points: Decimal = Field(default=QUALITY_LOCATION_POINTS, frozen=True)
+    timing_points: Decimal = Field(default=QUALITY_TIMING_POINTS, frozen=True)
+    context_points: Decimal = Field(default=QUALITY_CONTEXT_POINTS, frozen=True)
+    item_weights: dict[str, Decimal] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _check_points(self) -> Self:
+        expected = {
+            "trend_points": QUALITY_TREND_POINTS,
+            "location_points": QUALITY_LOCATION_POINTS,
+            "timing_points": QUALITY_TIMING_POINTS,
+            "context_points": QUALITY_CONTEXT_POINTS,
+        }
+        for field, value in expected.items():
+            if getattr(self, field) != value:
+                msg = (
+                    f"{field} est un poids fixe du Quality Score "
+                    f"(plan section 8.9) : {value} impose"
+                )
+                raise ValueError(msg)
+        total = sum(expected.values(), Decimal(0))
+        if total != QUALITY_TOTAL_POINTS:
+            msg = f"la somme des composantes doit valoir {QUALITY_TOTAL_POINTS}, pas {total}"
+            raise ValueError(msg)
+        return self
+
+    @model_validator(mode="after")
+    def _check_item_weights(self) -> Self:
+        unknown = sorted(set(self.item_weights) - QUALITY_ITEMS)
+        if unknown:
+            msg = f"information inconnue du Quality Score : {unknown}"
+            raise ValueError(msg)
+        for item, weight in self.item_weights.items():
+            if weight <= 0:
+                msg = f"poids nul ou negatif pour {item} : retirer l'information, pas l'annuler"
+                raise ValueError(msg)
+        return self
+
+    def max_points_for(self, component: QualityComponentName) -> Decimal:
+        """Plafond de points d'une composante."""
+        return {
+            "TREND": self.trend_points,
+            "LOCATION": self.location_points,
+            "TIMING": self.timing_points,
+            "CONTEXT": self.context_points,
+        }[component]
+
+    def weight_of(self, item: str) -> Decimal:
+        """Poids relatif d'une information dans sa composante (1 par defaut)."""
+        if item not in QUALITY_ITEMS:
+            msg = f"information inconnue du Quality Score : {item}"
+            raise KeyError(msg)
+        return self.item_weights.get(item, Decimal(1))
+
+
+class RangeRegimeConfig(BaseModel):
+    """Hard gate du regime de range (plan section 8.6).
+
+    Aucune des deux valeurs n'a de source chiffree dans le document : elles
+    sont initiales et doivent passer le test de plateau de la section 8.10.
+    """
+
+    model_config = _FROZEN
+
+    #: Nombre d'observations de Band Width exigees pour un percentile honnete.
+    #: En dessous, le percentile n'est pas approxime : il est declare absent.
+    lookback: int = Field(default=90, ge=2)
+    #: « Band Width faible » : percentile <= ce seuil.
+    low_band_width_percentile: Decimal = Field(default=Decimal("0.25"), gt=0, lt=1)
+
+
+class StopDistanceConfig(BaseModel):
+    """Filtre de distance au stop en ATR(H1) (plan section 8.5)."""
+
+    model_config = _FROZEN
+
+    #: Au-dela de ce multiple d'ATR(H1), le stop est trop loin : WAIT. La
+    #: valeur de depart est le bas de la fourchette du document, parce que
+    #: securite passe avant performance.
+    max_stop_atr_h1: Decimal = Field(
+        default=STOP_ATR_H1_BAND_MIN,
+        ge=STOP_ATR_H1_BAND_MIN,
+        le=STOP_ATR_H1_BAND_MAX,
+    )
+
+
 class TechnicalEngineConfig(BaseModel):
     """Configuration complete du moteur technique.
 
@@ -122,6 +345,9 @@ class TechnicalEngineConfig(BaseModel):
     patterns: PatternConfig = PatternConfig()
     volatility: VolatilityConfig = VolatilityConfig()
     bollinger_width: BollingerWidthConfig = BollingerWidthConfig()
+    quality: QualityConfig = QualityConfig()
+    range_regime: RangeRegimeConfig = RangeRegimeConfig()
+    stop_distance: StopDistanceConfig = StopDistanceConfig()
 
     #: Confirmation : exiger le depassement de l'extreme de la bougie signal
     #: (strategie section 13 : « eventuel depassement » -> optionnel).
@@ -135,6 +361,11 @@ class TechnicalEngineConfig(BaseModel):
     dow_sequence_length: int = Field(default=12, ge=2)
     #: Timeframes du snapshot multi-timeframes (strategie section 3).
     snapshot_timeframes: tuple[Timeframe, ...] = STRUCTURAL_TIMEFRAMES
+    #: Timeframes de la couche intraday, du contexte vers l'execution
+    #: (plan section 8.2). Present dans la configuration — donc dans son
+    #: empreinte — pour qu'un snapshot dise avec quelle hierarchie il a ete
+    #: calcule.
+    intraday_timeframes: tuple[Timeframe, ...] = INTRADAY_TIMEFRAMES
 
     @model_validator(mode="after")
     def _check_emas(self) -> Self:
@@ -146,6 +377,16 @@ class TechnicalEngineConfig(BaseModel):
             raise ValueError(msg)
         if not self.snapshot_timeframes:
             msg = "snapshot_timeframes ne peut pas etre vide"
+            raise ValueError(msg)
+        if not self.intraday_timeframes:
+            msg = "intraday_timeframes ne peut pas etre vide"
+            raise ValueError(msg)
+        if len(set(self.intraday_timeframes)) != len(self.intraday_timeframes):
+            msg = "intraday_timeframes contient un doublon"
+            raise ValueError(msg)
+        ordered = sorted(self.intraday_timeframes, key=lambda tf: tf.duration, reverse=True)
+        if tuple(ordered) != self.intraday_timeframes:
+            msg = "intraday_timeframes doit aller du contexte vers l'execution (D1 -> M15)"
             raise ValueError(msg)
         return self
 

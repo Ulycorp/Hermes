@@ -24,7 +24,7 @@ PROD_COMPOSE = DEPLOY / "docker" / "docker-compose.prod.yml"
 HTTP_SERVICES = frozenset(
     {"control-api", "technical-engine", "zone-engine", "risk-engine", "execution-gateway"}
 )
-BACKGROUND_SERVICES = frozenset({"watcher", "scheduler", "event-worker"})
+BACKGROUND_SERVICES = frozenset({"watcher", "scheduler", "event-worker", "daily-routine"})
 
 SHELL_SCRIPTS = (
     DEPLOY / "backup" / "backup.sh",
@@ -229,7 +229,7 @@ class TestSystemdUnits:
     def test_there_is_a_unit_per_background_service(self) -> None:
         names = {unit.stem.removeprefix("hermes-") for unit in UNITS}
 
-        assert {"watcher", "scheduler", "event-worker"} <= names
+        assert names >= BACKGROUND_SERVICES
 
     @pytest.mark.parametrize("unit", UNITS, ids=lambda p: p.name)
     def test_each_unit_reads_its_secrets_from_a_file(self, unit: Path) -> None:
@@ -262,7 +262,7 @@ class TestSystemdUnits:
 
     def test_the_long_running_units_stop_gracefully(self) -> None:
         """SIGTERM laisse le tour en cours valider sa transaction."""
-        for name in ("watcher", "scheduler", "event-worker"):
+        for name in sorted(BACKGROUND_SERVICES):
             text = (DEPLOY / "systemd" / f"hermes-{name}.service").read_text(encoding="utf-8")
 
             assert "KillSignal=SIGTERM" in text

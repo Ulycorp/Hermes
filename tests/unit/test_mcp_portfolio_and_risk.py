@@ -1,5 +1,6 @@
 """Portfolio MCP et Risk MCP (MASTER sections 8.4 et 8.5)."""
 
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
@@ -204,6 +205,13 @@ class TestSnapshot:
         assert snapshot.correlations.method == CORRELATION_METHOD
 
 
+#: 14:00 UTC = 16h00 Paris : phase `LONDON_NY_OVERLAP`, fenetre EUR/USD
+#: ouverte. `NOW` (13:00 UTC = 15h00 Paris) tombe dans la phase
+#: `US_NEWS_BLACKOUT`, ou le Risk Engine refuse desormais toute entree — ce
+#: qui est le comportement voulu, et qu'un test dedie verifie plus bas.
+TRADABLE_NOW = NOW + timedelta(hours=1)
+
+
 class TestRiskTools:
     async def test_the_verdict_never_carries_the_approval_token(self) -> None:
         """MASTER section 9 : le jeton va du Risk Engine au Gateway, pas a un LLM."""
@@ -214,7 +222,7 @@ class TestRiskTools:
             {
                 "proposal": PROPOSAL,
                 "instrument": INSTRUMENT.model_dump(mode="json"),
-                "now": NOW.isoformat(),
+                "now": TRADABLE_NOW.isoformat(),
             },
             role=Role.HERMES,
         )
@@ -339,7 +347,30 @@ class TestRiskTools:
 
         assert verdict.evaluation.approved is False
         assert verdict.approval_issued is False
-        assert verdict.evaluation.failed_rules == ["RISK-021"]
+        # RISK-041 s'y ajoute : `NOW` tombe dans la phase US_NEWS_BLACKOUT, et
+        # le Risk Engine rapporte TOUS les motifs, pas seulement le premier.
+        assert "RISK-021" in verdict.evaluation.failed_rules
+
+    async def test_the_us_news_window_closes_the_door_on_its_own(self) -> None:
+        """Le creneau 14h00-15h15 Paris interdit l'entree, kill switch ou non.
+
+        Decouvert en integrant l'enrichissement : le Risk Engine recalcule
+        lui-meme la phase, il ne se contente plus de ce qu'on lui transmet.
+        """
+        harness = await build_harness()
+
+        verdict = await harness.server("risk").call_tool(
+            "evaluate_trade",
+            {
+                "proposal": PROPOSAL,
+                "instrument": INSTRUMENT.model_dump(mode="json"),
+                "now": NOW.isoformat(),
+            },
+            role=Role.HERMES,
+        )
+
+        assert verdict.evaluation.approved is False
+        assert "WINDOW_CLOSED" in verdict.evaluation.rejected_codes
 
     async def test_direction_is_never_chosen_by_the_risk_tools(self) -> None:
         """Le Risk Engine ne cree pas d'opportunite et ne choisit pas de sens."""

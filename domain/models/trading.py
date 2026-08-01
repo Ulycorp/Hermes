@@ -25,11 +25,14 @@ from domain.enums import (
     StopQuality,
     TargetQuality,
     TradeOutcome,
+    TradingSession,
     TradingStatus,
+    TriangulationVerdict,
     WatchConditionType,
 )
 from domain.models.common import (
     Confidence,
+    CurrencyCode,
     DomainEntity,
     FiniteDecimal,
     Money,
@@ -131,6 +134,24 @@ class HermesDecision(DomainEntity):
     #: Snapshot de marche de reference (PLAN section 156).
     market_snapshot_id: UUID | None = None
     expires_at: UtcDatetime | None = None
+    #: Devise qui **porte** le mouvement, celle du driver du jour invoque par
+    #: le setup. L'union des fenetres de session rend une paire tradable des
+    #: que l'une de ses devises est ouverte, sans dire laquelle : ce champ le
+    #: dit, et le Risk Engine verifie que cette devise-la est bien en session.
+    #:
+    #: Ne pas la declarer n'ouvre rien de plus : le controle est alors
+    #: rapporte non evaluable dans `checks`.
+    driver_currency: CurrencyCode | None = None
+    #: Session dans laquelle le setup a ete detecte. Un setup d'open de
+    #: Londres ne s'execute pas en fin d'apres-midi new-yorkaise : la these
+    #: qui le justifiait n'existe plus.
+    setup_session: TradingSession | None = None
+    #: Type de setup, confronte a ce que le plan conditionnel du matin
+    #: autorisait sur cette paire (§4.7).
+    setup_type: str | None = None
+    #: Verdict de triangulation fondamental / technique / flux (§5.6).
+    #: `INCOHERENT` interdit l'entree ; `UNKNOWN` interdit la qualite A+.
+    triangulation: TriangulationVerdict | None = None
 
 
 class RiskState(DomainEntity):

@@ -16,10 +16,12 @@ pas branche (audit phase 0) — backlog P4-001.
 
 from datetime import datetime
 from decimal import Decimal
+from typing import cast
 
 from pydantic import SecretStr
 
 from domain.clock import utc_now
+from domain.enums import LiquidityTier, VetoStrength
 from domain.models import (
     CloseProposal,
     InstrumentMetadata,
@@ -33,13 +35,17 @@ from domain.models import (
     TradeProposal,
 )
 from domain.services.approval import issue_approval
+from engines.calendar import TradingCalendarService, is_currency_in_session
 from engines.risk import (
+    AnalysisFacts,
     RiskEngineConfig,
+    SessionGateContext,
     business_date_for,
     engage_kill_switch,
     evaluate_closure,
     evaluate_modification,
     evaluate_trade,
+    is_a_plus_setup_from,
     register_order_cancelled,
     register_order_filled,
     register_order_placed,
@@ -47,8 +53,14 @@ from engines.risk import (
     release_kill_switch,
     start_business_day,
 )
+from engines.technical.metrics import reward_risk_ratio
 from infrastructure.logging import get_logger
 from infrastructure.risk.repository import RiskEvaluationRepository, RiskStateRepository
+from infrastructure.risk.session import (
+    NullSessionContextSource,
+    SessionContextSource,
+    persisted_overrides,
+)
 
 _logger = get_logger("risk-engine.service")
 
@@ -64,12 +76,24 @@ class RiskService:
         config: RiskEngineConfig,
         reference_equity: Money,
         signing_key: SecretStr | None = None,
+        calendar: TradingCalendarService | None = None,
+        session_source: SessionContextSource | None = None,
     ) -> None:
         self._states = states
         self._evaluations = evaluations
         self._config = config
         self._reference_equity = reference_equity
         self._signing_key = signing_key
+        #: Toujours present : le defaut est construit depuis la configuration
+        #: du moteur. Un appelant ne peut donc pas desactiver un hard gate
+        #: horaire en oubliant un parametre.
+        self._calendar = calendar or TradingCalendarService(config.calendar)
+        #: Faits persistes qui conditionnent une entree. Le defaut ne desactive
+        #: rien : `NullSessionContextSource` rend `None` partout, donc aucune
+        #: journee ouverte et aucune watchlist, donc un refus. Ne pas pouvoir
+        #: verifier n'est pas une raison d'autoriser. Voir
+        #: `infrastructure/risk/session.py`.
+        self._session_source = session_source or NullSessionContextSource()
 
     @property
     def config(self) -> RiskEngineConfig:
@@ -109,9 +133,24 @@ class RiskService:
         *,
         portfolio: PortfolioContext | None = None,
         instrument: InstrumentMetadata | None = None,
+        analysis: AnalysisFacts | None = None,
         now: datetime | None = None,
     ) -> RiskEvaluation:
-        """Evalue une proposition, persiste le verdict, escalade si besoin."""
+        """Evalue une proposition, persiste le verdict, escalade si besoin.
+
+        **C'est ici, et nulle part ailleurs, que les onze controles de
+        session du plan §11.7 sont opposables** — parce que c'est ici que le
+        jeton signe est emis. Les memes controles existent dans l'outil MCP
+        `evaluate_session_gate`, mais celui-la *informe* Hermes : il passe par
+        un canal LLM, donc il n'offre aucune garantie. Un hard gate ne peut pas
+        dependre d'un jugement (invariant 2).
+
+        La methode n'accepte volontairement **pas** de `SessionGateContext` :
+        un appelant capable de fournir un `gate`, un `watchlist_entry_id` ou
+        un `is_a_plus_setup` pourrait s'auto-autoriser. Il ne transmet que des
+        `AnalysisFacts`, dont chaque champ ne peut qu'ajouter un refus ; tout
+        le reste est relu en base ou recalcule ici.
+        """
         at = now or utc_now()
         state = await self.current_state(now=at)
         evaluation = evaluate_trade(
@@ -121,6 +160,7 @@ class RiskService:
             as_of=at,
             portfolio=portfolio,
             instrument=instrument,
+            session_context=await self._session_context(proposal, analysis, at=at),
         )
         evaluation = self._attach_approval(evaluation, at=at)
         await self._evaluations.insert(evaluation)
@@ -143,6 +183,107 @@ class RiskService:
             failed_rules=evaluation.failed_rules,
         )
         return evaluation
+
+    async def _session_context(
+        self, proposal: TradeProposal, analysis: AnalysisFacts | None, *, at: datetime
+    ) -> SessionGateContext:
+        """Assemble le contexte de session reellement evalue.
+
+        Trois moities, de trois natures differentes, et l'ordre dans lequel
+        elles se superposent est ce qui rend les hard gates opposables :
+
+        1. **l'horaire** — phase, fenetre de la paire, blackout, temps restant
+           avant l'entry lock et le flat. Ne depend que de l'horloge et de la
+           paire ; le Risk Engine le **recalcule lui-meme** plutot que de
+           croire ce qu'on lui transmet, exactement comme il recalcule le R/R
+           au lieu de lire le `rr` declare par Hermes (RISK-010) ;
+        2. **le persiste** — watchlist, plan conditionnel, statut de la
+           journee, biais de fond, regulateur, tier de liquidite. **Relu en
+           base** et applique **par-dessus** ce que l'appelant a fourni : un
+           contexte transmis ne peut donc jamais desserrer un controle. C'est
+           l'exigence explicite du plan §11.7 ;
+        3. **l'analyse** — triangulation, qualite A+, session et type du setup,
+           devise porteuse. Ces faits n'ont aucune trace en base : ils
+           viennent du rapport qui vient d'etre produit. Ils ne peuvent
+           qu'ajouter un refus.
+
+        **Sur ce chemin, « non evaluable » n'existe pas.** La lecture est
+        toujours faite : sans source branchee, `NullSessionContextSource` rend
+        `None` partout, donc aucune journee ouverte, aucune watchlist, aucun
+        plan — et les controles refusent. C'est voulu. Un Risk Engine qui ne
+        peut pas lire ce qu'il doit verifier n'est pas un Risk Engine
+        permissif, c'est un Risk Engine en panne, et un composant en panne ne
+        signe pas. `business_context_known=False` reste utile ailleurs — dans
+        l'outil MCP qui *informe* Hermes, ou distinguer « pas verifie » de
+        « en faute » a un sens — mais pas ici, ou la seule question est de
+        savoir si l'on autorise.
+        """
+        events = tuple(await self._session_source.scheduled_events(at))
+        gate = self._calendar.evaluate_entry_time(
+            proposal.pair,
+            at,
+            events=events,
+            min_seconds_before_flat=self._config.min_seconds_before_flat,
+        )
+        base = SessionGateContext(gate=gate).model_copy(
+            update=(analysis or AnalysisFacts()).as_overrides()
+        )
+        overrides: dict[str, object] = {
+            "gate": gate,
+            "min_seconds_before_entry_lock": self._config.min_seconds_before_entry_lock,
+            "min_seconds_before_flat": self._config.min_seconds_before_flat,
+        }
+        overrides.update(
+            await persisted_overrides(
+                self._session_source,
+                pair=proposal.pair,
+                direction=proposal.direction,
+                trading_date=gate.trading_date,
+                at=at,
+                analysis=base,
+            )
+        )
+        driver_in_session = self._driver_in_session(base, at=at)
+        overrides["driver_currency_in_session"] = driver_in_session
+        # La qualite A+ est le seul champ qui *desserre* une porte : elle ouvre
+        # le creux de midi, l'apres-midi new-yorkaise et la session asiatique.
+        # Elle se calcule donc ici, sur des faits persistes, et jamais sur une
+        # declaration.
+        overrides["is_a_plus_setup"] = is_a_plus_setup_from(
+            quality_score=proposal.quality_score,
+            reward_risk_ratio=self._declared_geometry_rr(proposal),
+            liquidity_tier=cast("LiquidityTier | None", overrides["liquidity_tier"]),
+            background_veto=cast("VetoStrength", overrides["background_veto"]),
+            triangulation=base.triangulation,
+            driver_currency_in_session=driver_in_session,
+            config=self._config,
+        )
+
+        return base.model_copy(update=overrides)
+
+    @staticmethod
+    def _declared_geometry_rr(proposal: TradeProposal) -> Decimal | None:
+        """R/R recalcule sur la geometrie, jamais lu dans la proposition.
+
+        Meme formule que `evaluate_trade` (RISK-010) : la qualite A+ ne
+        peut pas s'appuyer sur un ratio que l'appelant aurait choisi.
+        """
+        return reward_risk_ratio(
+            entry=proposal.entry.value,
+            stop=proposal.stop.value,
+            target=proposal.target.value,
+        )
+
+    def _driver_in_session(self, context: SessionGateContext, *, at: datetime) -> bool | None:
+        """La devise porteuse est-elle dans sa propre fenetre ?
+
+        Calcule par le calendrier, jamais accepte de l'appelant : c'est le
+        controle qui empeche un setup dollar d'emprunter, a 09h30, la fenetre
+        ouverte par l'euro.
+        """
+        if context.driver_currency is None:
+            return None
+        return is_currency_in_session(context.driver_currency, at, config=self._calendar.config)
 
     def _attach_approval(self, evaluation: RiskEvaluation, *, at: datetime) -> RiskEvaluation:
         """Emet le jeton d'approbation signe (MASTER section 9, PLAN §62).

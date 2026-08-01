@@ -103,8 +103,21 @@ class LessonStatus(StrEnum):
 
 
 class EventType(StrEnum):
-    """Evenements minimum de l'Event Bus (MASTER section 14)."""
+    """Catalogue ferme des evenements de l'Event Bus.
 
+    Trois familles, trois documents :
+
+    - le socle historique (MASTER section 14) : marche, ordres, anomalies ;
+    - les jalons **temporels** de la routine quotidienne (plan section 13.1) ;
+    - les evenements **de niveau** intraday (plan section 13.2).
+
+    Le catalogue est ferme au sens propre : `ROUTING` est exhaustif sur cette
+    enumeration et un type ajoute sans politique casse la CI. Inventer un
+    evenement « utile » ici, c'est ajouter un declencheur que la strategie
+    n'a pas demande.
+    """
+
+    # --- Socle MASTER section 14 -----------------------------------------
     PRICE_ZONE_ENTERED = "PRICE_ZONE_ENTERED"
     ZONE_BROKEN = "ZONE_BROKEN"
     RETEST_DETECTED = "RETEST_DETECTED"
@@ -124,6 +137,39 @@ class EventType(StrEnum):
     BROKER_DISCONNECTED = "BROKER_DISCONNECTED"
     DATA_FEED_FAILURE = "DATA_FEED_FAILURE"
     RISK_LIMIT_REACHED = "RISK_LIMIT_REACHED"
+
+    # --- Jalons temporels de la routine (plan section 13.1) ---------------
+    TRADING_DAY_RESET = "TRADING_DAY_RESET"
+    ASIA_SENTINEL_STARTED = "ASIA_SENTINEL_STARTED"
+    ASIA_EVENT_DETECTED = "ASIA_EVENT_DETECTED"
+    ASIA_RANGE_FINALIZED = "ASIA_RANGE_FINALIZED"
+    MORNING_BRIEF_DUE = "MORNING_BRIEF_DUE"
+    MORNING_BRIEF_COMPLETED = "MORNING_BRIEF_COMPLETED"
+    WATCHLIST_LOCKED = "WATCHLIST_LOCKED"
+    LONDON_PREOPEN_STARTED = "LONDON_PREOPEN_STARTED"
+    LONDON_PRIME_STARTED = "LONDON_PRIME_STARTED"
+    MIDDAY_STARTED = "MIDDAY_STARTED"
+    US_BLACKOUT_STARTED = "US_BLACKOUT_STARTED"
+    MACRO_RELEASED = "MACRO_RELEASED"
+    POST_NEWS_OBSERVATION_COMPLETED = "POST_NEWS_OBSERVATION_COMPLETED"
+    OVERLAP_STARTED = "OVERLAP_STARTED"
+    ENTRY_LOCK_REACHED = "ENTRY_LOCK_REACHED"
+    TIME_STOP_REVIEW_DUE = "TIME_STOP_REVIEW_DUE"
+    MANDATORY_FLAT_DUE = "MANDATORY_FLAT_DUE"
+    DAILY_JOURNAL_DUE = "DAILY_JOURNAL_DUE"
+    WEEKLY_REVIEW_DUE = "WEEKLY_REVIEW_DUE"
+
+    # --- Evenements de niveau intraday (plan section 13.2) ----------------
+    PDH_TOUCHED = "PDH_TOUCHED"
+    PDL_TOUCHED = "PDL_TOUCHED"
+    ASIA_HIGH_SWEPT = "ASIA_HIGH_SWEPT"
+    ASIA_LOW_SWEPT = "ASIA_LOW_SWEPT"
+    ASIA_RANGE_BROKEN = "ASIA_RANGE_BROKEN"
+    ASIA_RANGE_RECLAIMED = "ASIA_RANGE_RECLAIMED"
+    SESSION_VWAP_TOUCHED = "SESSION_VWAP_TOUCHED"
+    POST_NEWS_LEVEL_RETESTED = "POST_NEWS_LEVEL_RETESTED"
+    SESSION_HIGH_BROKEN = "SESSION_HIGH_BROKEN"
+    SESSION_LOW_BROKEN = "SESSION_LOW_BROKEN"
 
 
 class EventSeverity(StrEnum):
@@ -153,7 +199,12 @@ class EventPolicy(StrEnum):
 
 
 class WatchConditionType(StrEnum):
-    """Types de conditions de surveillance (PLAN section 90)."""
+    """Types de conditions de surveillance (PLAN section 90, plan section 13.2).
+
+    Les sept premiers types viennent du socle ; les sept suivants portent les
+    niveaux intraday. Chaque type a exactement un evaluateur, et un type sans
+    evaluateur fait echouer le Watcher au demarrage plutot qu'en silence.
+    """
 
     PRICE_IN_ZONE = "PRICE_IN_ZONE"
     PRICE_BREAKS_LEVEL = "PRICE_BREAKS_LEVEL"
@@ -162,6 +213,13 @@ class WatchConditionType(StrEnum):
     SETUP_EXPIRY = "SETUP_EXPIRY"
     VOLATILITY_THRESHOLD = "VOLATILITY_THRESHOLD"
     SPREAD_THRESHOLD = "SPREAD_THRESHOLD"
+    ASIA_RANGE_BREAK = "ASIA_RANGE_BREAK"
+    ASIA_RANGE_RECLAIM = "ASIA_RANGE_RECLAIM"
+    LIQUIDITY_SWEEP = "LIQUIDITY_SWEEP"
+    INTRADAY_LEVEL_TOUCH = "INTRADAY_LEVEL_TOUCH"
+    SESSION_VWAP_TOUCH = "SESSION_VWAP_TOUCH"
+    POST_NEWS_RETEST = "POST_NEWS_RETEST"
+    SESSION_EXTREME_BREAK = "SESSION_EXTREME_BREAK"
 
 
 class TradeOutcome(StrEnum):

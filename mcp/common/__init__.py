@@ -1,6 +1,7 @@
 """Noyau commun des serveurs MCP : permissions, catalogue, dispatch."""
 
 from mcp.common.errors import ToolError, ToolErrorCode, source_unavailable
+from mcp.common.models import ScheduledEventInput
 from mcp.common.permissions import (
     ANALYST_ROLES,
     WRITE_ALLOWED_ROLES,
@@ -23,6 +24,7 @@ __all__ = [
     "Handler",
     "MCPServer",
     "Role",
+    "ScheduledEventInput",
     "StdioSession",
     "ToolError",
     "ToolErrorCode",

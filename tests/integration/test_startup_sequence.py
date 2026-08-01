@@ -29,6 +29,7 @@ from domain.enums import (
     SetupState,
 )
 from domain.models import BrokerPosition, EventEnvelope, Price, Setup
+from engines.calendar import TradingCalendarService
 from infrastructure.events import InMemoryEventRepository
 from infrastructure.hermes import (
     InMemorySetupRepository,
@@ -67,6 +68,7 @@ class Boot:
         clock: object | None = None,
         config: BootstrapConfig | None = None,
         wire_broker: bool = True,
+        wire_calendar: bool = True,
     ) -> None:
         self.execution = ExecutionHarness()
         self.events = InMemoryEventRepository()
@@ -87,6 +89,7 @@ class Boot:
             watch_conditions=self.watch_conditions,
             setups=self.setups,
             events=self.events,
+            calendar=TradingCalendarService() if wire_calendar else None,
         )
 
     async def with_open_position(self) -> str:
@@ -375,6 +378,51 @@ class TestInheritedWork:
         report = await built.sequence.run(now=NOW)
 
         assert _outcome(report, StartupCheck.PENDING_EVENTS) is CheckOutcome.OK
+        assert report.kill_switch_engaged is False
+
+
+class TestDailyFlat:
+    """ROUTINE-022 : passe l'echeance du soir, l'inventaire doit etre vide."""
+
+    async def test_an_open_position_during_the_day_is_not_a_violation(self, boot: Boot) -> None:
+        """A 11h00 Paris, deux positions ouvertes sont parfaitement saines."""
+        await boot.with_open_position()
+
+        report = await boot.sequence.run(now=NOW)
+
+        assert _outcome(report, StartupCheck.FLAT) is CheckOutcome.OK
+        assert report.trading_enabled is True
+
+    async def test_a_position_surviving_the_flat_deadline_is_a_violation(self, boot: Boot) -> None:
+        """Le flat quotidien a supprime la position heritee : elle est un incident."""
+        await boot.with_open_position()
+        # La fenetre « apres le flat, avant le reset » est etroite : 22h45 a
+        # 23h00 Paris, soit 20h45-21h00 UTC en ete. A 23h05 Paris on serait
+        # deja dans la journee suivante, dont le flat est a venir.
+        after_flat = NOW.replace(hour=20, minute=50)
+
+        report = await boot.sequence.run(now=after_flat)
+
+        check = next(c for c in report.checks if c.check is StartupCheck.FLAT)
+        assert check.outcome is CheckOutcome.INCOHERENT
+        assert "FLAT_VIOLATION" in check.detail
+        assert report.kill_switch_engaged is True
+
+    async def test_an_empty_inventory_after_the_deadline_passes(self, boot: Boot) -> None:
+        after_flat = NOW.replace(hour=20, minute=50)
+
+        report = await boot.sequence.run(now=after_flat)
+
+        assert _outcome(report, StartupCheck.FLAT) is CheckOutcome.OK
+
+    async def test_without_a_calendar_the_check_is_skipped_and_blocks(self) -> None:
+        """Sans calendrier, on ne sait pas quand le flat etait du : on ne conclut pas."""
+        built = Boot(clock=FixedClock(NOW), wire_calendar=False)
+
+        report = await built.sequence.run(now=NOW)
+
+        assert _outcome(report, StartupCheck.FLAT) is CheckOutcome.SKIPPED
+        assert report.trading_enabled is False
         assert report.kill_switch_engaged is False
 
 

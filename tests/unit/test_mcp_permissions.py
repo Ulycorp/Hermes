@@ -185,8 +185,13 @@ class TestCatalogueIntegrity:
                 assert schema.get("type") == "object" or "$ref" in schema or "allOf" in schema
 
     def test_documented_tool_lists_are_covered(self) -> None:
-        """Les listes nommees dans MASTER section 8 sont toutes implementees."""
-        expected = {
+        """Les listes nommees dans MASTER section 8 sont toutes implementees.
+
+        Egalite et non inclusion : un outil qui n'est ni dans MASTER section 8
+        ni dans la section 15.7 du plan d'enrichissement est un outil invente,
+        et il doit se voir.
+        """
+        master = {
             "market-data": {
                 "get_quote",
                 "get_ohlc",
@@ -249,5 +254,49 @@ class TestCatalogueIntegrity:
                 "close_position",
             },
         }
-        for server, names in expected.items():
-            assert {spec.name for spec in CATALOGUE.for_server(server)} == names, server
+        # Ajouts de l'enrichissement day trading (plan section 15.7), plus le
+        # serveur `experience` livre en phase 12 (MASTER section 8 ouvre sur
+        # « MCP separes par domaine »).
+        enrichment = {
+            "market-data": {
+                "get_session_levels",
+                "get_tick_volume",
+                "get_session_vwap",
+                "get_cross_legs",
+                "get_wti_context",
+                "get_cnh_context",
+            },
+            "macro-data": {
+                "get_two_year_yield",
+                "get_rate_repricing",
+                "get_policy_pricing",
+                "get_event_calendar",
+            },
+            "technical-analysis": {
+                "get_intraday_map",
+                "get_asia_range",
+                "get_session_vwap",
+                "get_post_news_levels",
+                "evaluate_intraday_setup",
+            },
+            "risk": {
+                "get_trading_day_state",
+                "get_statistical_regulator",
+                "evaluate_session_gate",
+            },
+            "experience": {"find_similar_trades", "get_trade_features"},
+        }
+        for server in master.keys() | enrichment.keys():
+            expected = master.get(server, set()) | enrichment.get(server, set())
+            assert {spec.name for spec in CATALOGUE.for_server(server)} == expected, server
+
+    def test_the_enrichment_added_no_write_tool(self) -> None:
+        """Critere de fin de la section 15.8 : aucun nouveau pouvoir d'execution.
+
+        Les dix-neuf outils ajoutes sont tous en lecture. Le seul serveur
+        d'ecriture reste `broker-write`, et il n'a pas bouge.
+        """
+        writers = {spec.qualified_name for spec in write_tools()}
+
+        assert all(name.startswith("broker-write.") for name in writers)
+        assert len(writers) == 5

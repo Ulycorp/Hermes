@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from domain.models import (
     CloseRequest,
@@ -30,10 +31,18 @@ from infrastructure.broker import BrokerAdapter
 from infrastructure.execution import ExecutionRepository, PostgresExecutionRepository
 from infrastructure.logging import get_logger
 from infrastructure.risk import (
+    PersistedSessionContext,
     PostgresRiskEvaluationRepository,
     PostgresRiskStateRepository,
     RiskService,
 )
+from infrastructure.routine import (
+    PostgresConditionalPlanRepository,
+    PostgresMorningBriefRepository,
+    PostgresTradingDayRepository,
+    PostgresWatchlistRepository,
+)
+from infrastructure.statistics import PostgresRegulatorRepository
 
 _logger = get_logger("execution-gateway.routes")
 
@@ -54,6 +63,23 @@ class GatewayContext:
     repository: ExecutionRepository
 
 
+def _session_source(session: AsyncSession) -> PersistedSessionContext:
+    """Faits de journee relus en base pour les controles de session.
+
+    Sans cette source, les controles metier resteraient « visibles mais non
+    evaluables » : le Risk Engine les rapporterait `None` et n'aurait aucun
+    moyen de refuser une entree hors watchlist. La brancher est ce qui les
+    rend opposables (plan §11.7).
+    """
+    return PersistedSessionContext(
+        days=PostgresTradingDayRepository(session),
+        watchlists=PostgresWatchlistRepository(session),
+        plans=PostgresConditionalPlanRepository(session),
+        briefs=PostgresMorningBriefRepository(session),
+        regulator=PostgresRegulatorRepository(session),
+    )
+
+
 async def get_context(request: Request) -> AsyncIterator[GatewayContext]:
     """Contexte lie a une session par requete (surchargeable en test)."""
     factory = request.app.state.session_factory
@@ -70,6 +96,7 @@ async def get_context(request: Request) -> AsyncIterator[GatewayContext]:
                 currency=settings.risk_account_currency,
             ),
             signing_key=settings.execution_signing_key,
+            session_source=_session_source(session),
         )
         yield GatewayContext(
             gateway=ExecutionGateway(repository, broker, risk, settings=settings),
